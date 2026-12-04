@@ -7,6 +7,7 @@ const PALETA = ['#6366f1', '#14b8a6', '#f59e0b', '#ef4444', '#8b5cf6', '#22c55e'
 
 // Gráficos ficam fora do estado reativo do Alpine
 const graficos = {};
+let promptInstalar = null; // evento do Android para instalar (fora do Alpine)
 
 function temaInicial() {
   try { const t = localStorage.getItem('gc_tema'); if (t === 'escuro' || t === 'claro') return t; } catch {}
@@ -85,6 +86,10 @@ document.addEventListener('alpine:init', () => {
     logado: false,
     login: { usuario: '', senha: '', erro: '', enviando: false, lembrar: true },
     tema: temaInicial(),
+    // PWA
+    online: navigator.onLine,
+    instalado: window.matchMedia?.('(display-mode: standalone)').matches || navigator.standalone === true,
+    ehIOS: /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1),
 
     // navegação
     aba: 'mes', // mes | analises | compras
@@ -116,10 +121,16 @@ document.addEventListener('alpine:init', () => {
 
     async init() {
       aplicarTema(this.tema);
+      this.prepararPWA();
       try {
         const r = await api('/auth');
         this.logado = r.logado;
         if (this.logado) await this.carregar();
+        // Atalho do ícone do app: "Nova despesa"
+        if (this.logado && new URLSearchParams(location.search).has('nova')) {
+          history.replaceState(null, '', location.pathname);
+          this.abrirNova();
+        }
       } catch (e) {
         this.avisar(e.message, 'erro');
       } finally {
@@ -169,6 +180,7 @@ document.addEventListener('alpine:init', () => {
       this.buscando = true;
       try {
         const r = await api(`/mes?mes=${this.mes}`);
+        this._ultimaCarga = Date.now();
         this.itens = r.itens;
         this.acerto = r.acerto;
         this.transferenciaFeita = r.transferenciaFeita;
@@ -347,6 +359,31 @@ document.addEventListener('alpine:init', () => {
         await this.carregar();
       } catch (e) { this.tratarErro(e); }
       finally { this.salvando = false; }
+    },
+
+    // ---------- PWA ----------
+    prepararPWA() {
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('/financas/gastos-casa/sw.js', { scope: '/financas/gastos-casa/' }).catch(() => {});
+      }
+      window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); promptInstalar = e; });
+      window.addEventListener('appinstalled', () => { this.instalado = true; promptInstalar = null; this.avisar('App instalado! 🎉'); });
+      window.addEventListener('online', () => { this.online = true; if (this.logado) this.carregar(); });
+      window.addEventListener('offline', () => { this.online = false; });
+      // Ao voltar para o app depois de um tempo, atualiza os dados
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible' && this.logado && Date.now() - (this._ultimaCarga || 0) > 60_000) this.carregar();
+      });
+    },
+    async instalarApp() {
+      if (promptInstalar) {
+        this.modal = null;
+        promptInstalar.prompt();
+        await promptInstalar.userChoice.catch(() => {});
+        promptInstalar = null;
+      } else {
+        this.modal = 'instalar';
+      }
     },
 
     // ---------- tema ----------

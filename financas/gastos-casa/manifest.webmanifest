@@ -1,0 +1,26 @@
+{
+  "id": "/financas/gastos-casa/",
+  "name": "Gastos da Casa",
+  "short_name": "Gastos Casa",
+  "description": "Controle das contas da casa de Alan e Larissa.",
+  "lang": "pt-BR",
+  "start_url": "/financas/gastos-casa/",
+  "scope": "/financas/gastos-casa/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#4f46e5",
+  "theme_color": "#4f46e5",
+  "icons": [
+    { "src": "/financas/gastos-casa/icones/icone-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/financas/gastos-casa/icones/icone-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/financas/gastos-casa/icones/icone-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    {
+      "name": "Nova despesa",
+      "short_name": "Nova",
+      "url": "/financas/gastos-casa/?nova=1",
+      "icons": [{ "src": "/financas/gastos-casa/icones/icone-192.png", "sizes": "192x192" }]
+    }
+  ]
+}

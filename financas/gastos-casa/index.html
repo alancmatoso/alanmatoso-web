@@ -6,6 +6,14 @@
   <meta name="robots" content="noindex, nofollow">
   <meta name="theme-color" content="#4f46e5">
   <title>Gastos da Casa</title>
+  <!-- PWA: instalável no Android e no iPhone -->
+  <link rel="manifest" href="/financas/gastos-casa/manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="32x32" href="/financas/gastos-casa/icones/favicon-32.png">
+  <link rel="apple-touch-icon" href="/financas/gastos-casa/icones/apple-touch-icon.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Gastos Casa">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -19,6 +27,8 @@
     [x-cloak] { display: none !important; }
     body { -webkit-tap-highlight-color: transparent; }
     .pb-safe { padding-bottom: max(env(safe-area-inset-bottom), 0.5rem); }
+    .pt-safe { padding-top: env(safe-area-inset-top); }
+    html, body { overscroll-behavior-y: none; }
     .num { font-variant-numeric: tabular-nums; }
     input, select, textarea { font-size: 16px; } /* evita zoom no iPhone */
     .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; padding: 4px; border-radius: 14px; background: #f1f5f9; }
@@ -71,8 +81,8 @@
   </div>
 
   <!-- ===================== LOGIN ===================== -->
-  <div x-cloak x-show="!carregando && !logado" class="min-h-screen grid place-items-center p-4 bg-gradient-to-br from-indigo-600 to-violet-700 relative">
-    <button @click="alternarTema" class="absolute top-4 right-4 w-10 h-10 rounded-xl bg-white/15 hover:bg-white/25 text-white grid place-items-center text-lg"
+  <div x-cloak x-show="!carregando && !logado" class="min-h-screen grid place-items-center p-4 pt-safe bg-gradient-to-br from-indigo-600 to-violet-700 relative">
+    <button @click="alternarTema" style="top: calc(env(safe-area-inset-top) + 1rem)" class="absolute right-4 w-10 h-10 rounded-xl bg-white/15 hover:bg-white/25 text-white grid place-items-center text-lg"
             :aria-label="tema==='escuro' ? 'Usar modo claro' : 'Usar modo escuro'" x-text="tema==='escuro' ? '☀️' : '🌙'"></button>
     <form @submit.prevent="entrar" method="post" action="#" name="login" class="w-full max-w-sm bg-white rounded-3xl shadow-2xl p-7 space-y-5">
       <div class="text-center space-y-1">
@@ -104,7 +114,7 @@
   <div x-cloak x-show="!carregando && logado" class="pb-28 md:pb-10">
 
     <!-- Topo -->
-    <header class="sticky top-0 z-30 bg-white/90 backdrop-blur border-b border-slate-200">
+    <header class="sticky top-0 z-30 bg-white/90 backdrop-blur border-b border-slate-200 pt-safe">
       <div class="max-w-6xl mx-auto px-4 h-16 flex items-center gap-3">
         <div class="flex items-center gap-2 min-w-0">
           <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white grid place-items-center shrink-0">🏠</div>
@@ -133,6 +143,7 @@
         </button>
       </div>
       <div x-show="buscando" class="h-0.5 bg-indigo-500 animate-pulse"></div>
+      <div x-show="!online" x-transition class="bg-amber-500 text-white text-xs font-semibold text-center py-1.5">Sem internet — mostrando a tela, mas os dados só atualizam quando a conexão voltar.</div>
     </header>
 
     <main class="max-w-6xl mx-auto px-4 pt-5 space-y-5">
@@ -653,9 +664,39 @@
 
     <!-- Menu -->
     <div x-show="modal==='menu'" x-transition class="relative w-full md:max-w-sm bg-white rounded-t-3xl md:rounded-3xl p-3 pb-safe">
+      <button x-show="!instalado" @click="instalarApp" class="w-full text-left px-4 py-3.5 rounded-xl hover:bg-slate-50 font-semibold">📲 Instalar app no celular</button>
       <button @click="modal='importar'" class="w-full text-left px-4 py-3.5 rounded-xl hover:bg-slate-50 font-semibold">📥 Importar planilha antiga</button>
       <button @click="sair" class="w-full text-left px-4 py-3.5 rounded-xl hover:bg-slate-50 font-semibold text-red-600">↩ Sair</button>
       <button @click="modal=null" class="w-full text-center px-4 py-3 text-sm text-slate-500 font-semibold">Fechar</button>
+    </div>
+
+    <!-- Como instalar -->
+    <div x-show="modal==='instalar'" x-transition class="relative w-full md:max-w-md bg-white rounded-t-3xl md:rounded-3xl p-6 pb-safe space-y-4">
+      <div class="flex items-center gap-3">
+        <img src="/financas/gastos-casa/icones/icone-192.png" alt="" class="w-12 h-12 rounded-xl">
+        <div>
+          <h2 class="text-lg font-extrabold">Instalar Gastos da Casa</h2>
+          <p class="text-xs text-slate-500">Fica na tela inicial e abre como um app</p>
+        </div>
+      </div>
+      <div x-show="ehIOS" class="space-y-2 text-sm text-slate-600">
+        <p class="font-semibold text-slate-900">No iPhone (pelo Safari):</p>
+        <ol class="list-decimal pl-5 space-y-1.5">
+          <li>Toque no botão <b>Compartilhar</b> <span class="inline-block px-1.5 rounded bg-slate-100">⬆︎</span> na barra do Safari.</li>
+          <li>Role e toque em <b>Adicionar à Tela de Início</b>.</li>
+          <li>Toque em <b>Adicionar</b>.</li>
+        </ol>
+        <p class="text-xs text-slate-500">Se estiver no Chrome do iPhone, abra este endereço no Safari primeiro.</p>
+      </div>
+      <div x-show="!ehIOS" class="space-y-2 text-sm text-slate-600">
+        <p class="font-semibold text-slate-900">No Android (Chrome):</p>
+        <ol class="list-decimal pl-5 space-y-1.5">
+          <li>Toque no menu <b>⋮</b> do Chrome.</li>
+          <li>Toque em <b>Instalar app</b> (ou <b>Adicionar à tela inicial</b>).</li>
+        </ol>
+        <p class="text-xs text-slate-500">No computador, o Chrome e o Edge mostram um ícone de instalar na barra de endereço.</p>
+      </div>
+      <button @click="modal=null" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl py-3">Entendi</button>
     </div>
 
     <!-- Importar -->
