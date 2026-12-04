@@ -10,6 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <script src="https://cdn.tailwindcss.com"></script>
+  <script>try{var t=localStorage.getItem('gc_tema');if(t==='escuro'||(!t&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')}catch(e){}</script>
   <script>tailwind.config = { theme: { extend: { fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] } } } };</script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.6/dist/chart.umd.min.js"></script>
   <script src="/financas/gastos-casa/app.js"></script>
@@ -25,6 +26,39 @@
     .seg button.ativo { background: #fff; color: #0f172a; box-shadow: 0 1px 3px rgba(0,0,0,.1); }
     .campo { width: 100%; border: 1px solid #e2e8f0; background: #fff; border-radius: 12px; padding: 10px 12px; outline: none; transition: border-color .15s, box-shadow .15s; }
     .campo:focus { border-color: #6366f1; box-shadow: 0 0 0 3px rgba(99,102,241,.15); }
+    /* ---------- modo escuro ---------- */
+    html.dark { color-scheme: dark; }
+    html.dark body.bg-slate-100 { background-color: #020617; }
+    html.dark .bg-white { background-color: #0f172a; }
+    html.dark .bg-white\/90 { background-color: rgba(15,23,42,.9); }
+    html.dark .bg-slate-100 { background-color: #1e293b; }
+    html.dark .bg-slate-50 { background-color: #131c31; }
+    html.dark .text-slate-900 { color: #e2e8f0; }
+    html.dark .text-slate-700 { color: #cbd5e1; }
+    html.dark .text-slate-600, html.dark .text-slate-500 { color: #94a3b8; }
+    html.dark .text-slate-400 { color: #64748b; }
+    html.dark .text-slate-300 { color: #475569; }
+    html.dark .border-slate-100, html.dark .border-slate-200 { border-color: #1e293b; }
+    html.dark .border-slate-300 { border-color: #475569; }
+    html.dark .divide-slate-100 > :not([hidden]) ~ :not([hidden]) { border-color: #1e293b; }
+    html.dark .hover\:bg-slate-50:hover, html.dark .hover\:bg-slate-100:hover, html.dark .hover\:bg-white:hover { background-color: #1e293b; }
+    html.dark .hover\:bg-slate-200:hover { background-color: #334155; }
+    html.dark .bg-indigo-50 { background-color: rgba(99,102,241,.16); } html.dark .text-indigo-700 { color: #a5b4fc; }
+    html.dark .bg-violet-50 { background-color: rgba(139,92,246,.16); } html.dark .text-violet-700 { color: #c4b5fd; }
+    html.dark .hover\:bg-violet-100:hover { background-color: rgba(139,92,246,.28); }
+    html.dark .bg-red-50 { background-color: rgba(239,68,68,.15); } html.dark .text-red-600 { color: #f87171; }
+    html.dark .bg-amber-50 { background-color: rgba(245,158,11,.14); } html.dark .text-amber-700 { color: #fcd34d; }
+    html.dark .bg-emerald-50 { background-color: rgba(16,185,129,.14); } html.dark .text-emerald-700 { color: #6ee7b7; }
+    html.dark .bg-orange-50 { background-color: rgba(249,115,22,.14); } html.dark .text-orange-700 { color: #fdba74; }
+    html.dark .hover\:bg-orange-100:hover { background-color: rgba(249,115,22,.26); }
+    html.dark .hover\:bg-red-50:hover { background-color: rgba(239,68,68,.15); }
+    html.dark .shadow-indigo-300 { --tw-shadow-color: rgba(0,0,0,.5); }
+    html.dark .campo { background: #0b1220; border-color: #334155; color: #e2e8f0; }
+    html.dark .campo::placeholder { color: #475569; }
+    html.dark .seg { background: #1e293b; }
+    html.dark .seg button { color: #94a3b8; }
+    html.dark .seg button.ativo { background: #334155; color: #f8fafc; box-shadow: none; }
+    html.dark .rotulo { color: #94a3b8; }
     .rotulo { display: block; font-size: 12px; font-weight: 600; color: #475569; margin-bottom: 6px; }
   </style>
 </head>
@@ -37,8 +71,10 @@
   </div>
 
   <!-- ===================== LOGIN ===================== -->
-  <div x-cloak x-show="!carregando && !logado" class="min-h-screen grid place-items-center p-4 bg-gradient-to-br from-indigo-600 to-violet-700">
-    <form @submit.prevent="entrar" class="w-full max-w-sm bg-white rounded-3xl shadow-2xl p-7 space-y-5">
+  <div x-cloak x-show="!carregando && !logado" class="min-h-screen grid place-items-center p-4 bg-gradient-to-br from-indigo-600 to-violet-700 relative">
+    <button @click="alternarTema" class="absolute top-4 right-4 w-10 h-10 rounded-xl bg-white/15 hover:bg-white/25 text-white grid place-items-center text-lg"
+            :aria-label="tema==='escuro' ? 'Usar modo claro' : 'Usar modo escuro'" x-text="tema==='escuro' ? '☀️' : '🌙'"></button>
+    <form @submit.prevent="entrar" method="post" action="#" name="login" class="w-full max-w-sm bg-white rounded-3xl shadow-2xl p-7 space-y-5">
       <div class="text-center space-y-1">
         <div class="mx-auto w-14 h-14 rounded-2xl bg-indigo-600 text-white grid place-items-center text-2xl">🏠</div>
         <h1 class="text-xl font-extrabold pt-2">Gastos da Casa</h1>
@@ -46,16 +82,21 @@
       </div>
       <div>
         <label class="rotulo" for="usuario">Usuário</label>
-        <input id="usuario" x-model="login.usuario" class="campo" autocomplete="username" autocapitalize="none" required>
+        <input id="usuario" name="username" x-model="login.usuario" class="campo" autocomplete="username" autocapitalize="none" spellcheck="false" required>
       </div>
       <div>
         <label class="rotulo" for="senha">Senha</label>
-        <input id="senha" type="password" x-model="login.senha" class="campo" autocomplete="current-password" required>
+        <input id="senha" name="password" type="password" x-model="login.senha" class="campo" autocomplete="current-password" required>
       </div>
+      <label class="flex items-center gap-2.5 text-sm text-slate-600 cursor-pointer select-none">
+        <input type="checkbox" x-model="login.lembrar" class="w-4 h-4 rounded accent-indigo-600">
+        Manter conectado neste aparelho
+      </label>
       <p x-show="login.erro" x-text="login.erro" class="text-sm text-red-600 bg-red-50 rounded-xl px-3 py-2"></p>
-      <button :disabled="login.enviando" class="w-full bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white font-bold rounded-xl py-3 transition">
+      <button type="submit" :disabled="login.enviando" class="w-full bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white font-bold rounded-xl py-3 transition">
         <span x-text="login.enviando ? 'Entrando…' : 'Entrar'"></span>
       </button>
+      <p class="text-[11px] text-center text-slate-400">Quando o navegador perguntar, escolha <b>salvar senha</b> para não precisar digitar de novo.</p>
     </form>
   </div>
 
@@ -78,13 +119,15 @@
         </nav></div>
 
         <!-- Seletor de mês -->
-        <div class="ml-auto flex items-center gap-1 bg-slate-100 rounded-xl p-1">
+        <div class="ml-auto flex items-center gap-0.5 bg-slate-100 rounded-xl p-1">
           <button @click="mudarMes(-1)" class="w-9 h-9 rounded-lg hover:bg-white grid place-items-center text-slate-600" aria-label="Mês anterior">‹</button>
-          <button @click="irParaHoje" class="px-2 min-w-[120px] text-sm font-bold text-center" x-text="nomeMes(mes)" title="Voltar para o mês atual"></button>
+          <button @click="irParaHoje" class="px-1 min-w-[112px] text-sm font-bold text-center" x-text="nomeMes(mes)" title="Voltar para o mês atual"></button>
           <button @click="mudarMes(1)" class="w-9 h-9 rounded-lg hover:bg-white grid place-items-center text-slate-600" aria-label="Próximo mês">›</button>
         </div>
 
-        <button @click="modal='menu'" class="w-10 h-10 rounded-xl hover:bg-slate-100 grid place-items-center text-xl text-slate-600" aria-label="Menu">⋮</button>
+        <button @click="alternarTema" class="w-10 h-10 rounded-xl hover:bg-slate-100 grid place-items-center text-lg shrink-0"
+                :aria-label="tema==='escuro' ? 'Usar modo claro' : 'Usar modo escuro'" :title="tema==='escuro' ? 'Modo claro' : 'Modo escuro'" x-text="tema==='escuro' ? '☀️' : '🌙'"></button>
+        <button @click="modal='menu'" class="w-10 h-10 -ml-2 rounded-xl hover:bg-slate-100 grid place-items-center text-xl text-slate-600 shrink-0" aria-label="Menu">⋮</button>
         <button @click="abrirNova" class="hidden md:inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl px-4 py-2.5 transition">
           <span class="text-lg leading-none">+</span> Nova despesa
         </button>
@@ -195,92 +238,195 @@
 
       <!-- ============ ABA ANÁLISES ============ -->
       <section x-show="aba==='analises'" class="space-y-5">
-        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4" x-show="analise">
-          <div class="bg-white rounded-3xl p-5">
-            <div class="text-xs font-semibold text-slate-500">Alan no ano</div>
-            <div class="text-xl md:text-2xl font-extrabold num mt-1 text-blue-600" x-text="brl(analise?.pessoasAno.Alan)"></div>
+        <!-- Filtros -->
+        <div class="flex flex-col sm:flex-row gap-3 sm:items-center sm:justify-between">
+          <div class="seg sm:w-72">
+            <button :class="anPerfil==='Casa' && 'ativo'" @click="mudarAnalise('anPerfil','Casa')">🏠 Casa</button>
+            <button :class="anPerfil==='Alan' && 'ativo'" @click="mudarAnalise('anPerfil','Alan')">Alan</button>
+            <button :class="anPerfil==='Larissa' && 'ativo'" @click="mudarAnalise('anPerfil','Larissa')">Larissa</button>
           </div>
-          <div class="bg-white rounded-3xl p-5">
-            <div class="text-xs font-semibold text-slate-500">Larissa no ano</div>
-            <div class="text-xl md:text-2xl font-extrabold num mt-1 text-pink-600" x-text="brl(analise?.pessoasAno.Larissa)"></div>
-          </div>
-          <div class="bg-white rounded-3xl p-5">
-            <div class="text-xs font-semibold text-slate-500">Casa no ano</div>
-            <div class="text-xl md:text-2xl font-extrabold num mt-1" x-text="brl((analise?.pessoasAno.Alan||0) + (analise?.pessoasAno.Larissa||0))"></div>
-          </div>
-          <div class="bg-white rounded-3xl p-5">
-            <div class="text-xs font-semibold text-slate-500">Parcelas a vencer</div>
-            <div class="text-xl md:text-2xl font-extrabold num mt-1 text-amber-600" x-text="brl(totalComprometido)"></div>
+          <div class="seg sm:w-56">
+            <button :class="anPeriodo==='mes' && 'ativo'" @click="mudarAnalise('anPeriodo','mes')">Mês</button>
+            <button :class="anPeriodo==='ano' && 'ativo'" @click="mudarAnalise('anPeriodo','ano')" x-text="'Ano ' + mes.slice(0,4)"></button>
           </div>
         </div>
 
+        <!-- KPIs do mês -->
+        <div x-show="anPeriodo==='mes'" class="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
+          <div class="bg-white rounded-3xl p-5 col-span-2 lg:col-span-1">
+            <div class="text-xs font-semibold text-slate-500" x-text="(anPerfil==='Casa' ? 'Casa' : anPerfil) + ' em ' + nomeMes(mes)"></div>
+            <div class="text-3xl font-extrabold num mt-1" :style="`color:${corPerfil()}`" x-text="brl(anResumo.total)"></div>
+            <div class="mt-3 h-2 rounded-full bg-slate-100 overflow-hidden"><div class="h-full rounded-full bg-emerald-500" :style="`width:${pctDe(anResumo.pago, anResumo.total)}%`"></div></div>
+            <div class="mt-1.5 text-xs text-slate-500"><span x-text="pctDe(anResumo.pago, anResumo.total)"></span>% pago · <span x-text="anResumo.qtd"></span> lançamentos</div>
+          </div>
+          <div class="bg-white rounded-3xl p-5">
+            <div class="text-xs font-semibold text-slate-500">vs. mês anterior</div>
+            <div class="text-xl font-extrabold num mt-1" :class="anResumo.varAnterior > 0 ? 'text-red-600' : 'text-emerald-600'" x-text="variacao(anResumo.varAnterior)"></div>
+            <div class="text-xs text-slate-500 mt-1 num" x-text="brl(anResumo.anterior) + ' em ' + nomeMes(somarMesesF(mes,-1), true)"></div>
+          </div>
+          <div class="bg-white rounded-3xl p-5">
+            <div class="text-xs font-semibold text-slate-500">vs. média de 6 meses</div>
+            <div class="text-xl font-extrabold num mt-1" :class="anResumo.varMedia > 0 ? 'text-red-600' : 'text-emerald-600'" x-text="variacao(anResumo.varMedia)"></div>
+            <div class="text-xs text-slate-500 mt-1 num" x-text="'média ' + brl(anResumo.media)"></div>
+          </div>
+          <div class="bg-white rounded-3xl p-5 col-span-2 lg:col-span-1">
+            <div class="text-xs font-semibold text-slate-500">Próximo mês (já previsto)</div>
+            <div class="text-xl font-extrabold num mt-1 text-amber-600" x-text="brl(anResumo.proximo)"></div>
+            <div class="text-xs text-slate-500 mt-1">parcelas e contas fixas já lançadas</div>
+          </div>
+        </div>
+
+        <!-- KPIs do ano -->
+        <div x-show="anPeriodo==='ano'" class="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
+          <div class="bg-white rounded-3xl p-5 col-span-2 lg:col-span-1">
+            <div class="text-xs font-semibold text-slate-500" x-text="(anPerfil==='Casa' ? 'Casa' : anPerfil) + ' em ' + mes.slice(0,4)"></div>
+            <div class="text-3xl font-extrabold num mt-1" :style="`color:${corPerfil()}`" x-text="brl(anResumo.total)"></div>
+            <div class="text-xs text-slate-500 mt-1"><span x-text="anResumo.qtd"></span> lançamentos no ano</div>
+          </div>
+          <div class="bg-white rounded-3xl p-5">
+            <div class="text-xs font-semibold text-slate-500">Média por mês</div>
+            <div class="text-xl font-extrabold num mt-1" x-text="brl(anResumo.media)"></div>
+          </div>
+          <div class="bg-white rounded-3xl p-5">
+            <div class="text-xs font-semibold text-slate-500">Mês mais caro</div>
+            <div class="text-xl font-extrabold num mt-1" x-text="anResumo.maior ? brl(anResumo.maior.v) : '—'"></div>
+            <div class="text-xs text-slate-500 mt-1" x-text="anResumo.maior ? nomeMes(anResumo.maior.m) : ''"></div>
+          </div>
+          <div class="bg-white rounded-3xl p-5 col-span-2 lg:col-span-1">
+            <div class="text-xs font-semibold text-slate-500">Ainda previsto até dezembro</div>
+            <div class="text-xl font-extrabold num mt-1 text-amber-600" x-text="brl(anResumo.futuro)"></div>
+          </div>
+        </div>
+
+        <!-- Evolução -->
         <div class="bg-white rounded-3xl p-5">
-          <h3 class="font-extrabold">Evolução mês a mês</h3>
-          <p class="text-xs text-slate-500 mb-4">6 meses para trás e 6 para frente — os meses futuros mostram as parcelas já comprometidas.</p>
-          <div class="relative h-72"><canvas id="g-evolucao"></canvas></div>
+          <h3 class="font-extrabold" x-text="anPeriodo==='mes' ? 'Mês a mês' : 'Mês a mês em ' + mes.slice(0,4)"></h3>
+          <p class="text-xs text-slate-500 mb-4" x-text="anPeriodo==='mes' ? '6 meses antes e 6 depois. Barras claras à direita são parcelas e contas fixas já previstas.' : 'Janeiro a dezembro. O mês aberto aparece destacado.'"></p>
+          <div class="relative h-64 md:h-72"><canvas id="g-evolucao"></canvas></div>
         </div>
 
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
-          <div class="bg-white rounded-3xl p-5 lg:col-span-1">
-            <h3 class="font-extrabold mb-4">Divisão no mês</h3>
-            <div class="relative h-64"><canvas id="g-divisao"></canvas></div>
+        <!-- Centros de custo: gráfico + tabela detalhada -->
+        <div class="grid grid-cols-1 lg:grid-cols-5 gap-5">
+          <div class="bg-white rounded-3xl p-5 lg:col-span-3">
+            <h3 class="font-extrabold mb-4" x-text="'Por centro de custo · ' + (anPeriodo==='mes' ? nomeMes(mes) : mes.slice(0,4))"></h3>
+            <div class="relative" :style="`height:${Math.max(180, Math.min(anCentros.length,10)*38+60)}px`"><canvas id="g-centros"></canvas></div>
           </div>
-          <div class="bg-white rounded-3xl p-5 lg:col-span-1">
+          <div class="bg-white rounded-3xl p-5 lg:col-span-2">
+            <h3 class="font-extrabold mb-3">Detalhe</h3>
+            <ul class="space-y-3">
+              <template x-for="c in anCentros" :key="c.nome">
+                <li>
+                  <div class="flex justify-between text-sm">
+                    <span class="font-semibold truncate" x-text="c.nome"></span>
+                    <span class="font-bold num" x-text="brl(c.valor)"></span>
+                  </div>
+                  <div class="mt-1 h-1.5 rounded-full bg-slate-100 overflow-hidden">
+                    <div class="h-full rounded-full" :style="`width:${pctDe(c.valor, anResumo.total)}%; background:${corPerfil()}`"></div>
+                  </div>
+                  <div class="mt-0.5 flex justify-between text-[11px] text-slate-500">
+                    <span x-text="pctDe(c.valor, anResumo.total) + '% do total'"></span>
+                    <span x-show="anPerfil==='Casa'" x-text="'Alan ' + brl(c.Alan) + ' · Larissa ' + brl(c.Larissa)"></span>
+                  </div>
+                </li>
+              </template>
+            </ul>
+            <p x-show="!anCentros.length" class="text-sm text-slate-400 py-6 text-center">Sem gastos no período.</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5" :class="anPerfil==='Casa' && 'lg:grid-cols-3'">
+          <div class="bg-white rounded-3xl p-5">
             <h3 class="font-extrabold mb-4">Por cartão / forma de pagamento</h3>
-            <div class="relative h-64"><canvas id="g-origens"></canvas></div>
+            <div class="relative h-60"><canvas id="g-origens"></canvas></div>
           </div>
-          <div class="bg-white rounded-3xl p-5 lg:col-span-1">
-            <div class="flex items-center justify-between mb-4 gap-2">
-              <h3 class="font-extrabold">Por centro de custo</h3>
-              <div class="seg !p-0.5 text-xs">
-                <button :class="escopoCentro==='mes' && 'ativo'" @click="trocarEscopoCentro('mes')" class="!py-1 !px-2 !text-xs">Mês</button>
-                <button :class="escopoCentro==='ano' && 'ativo'" @click="trocarEscopoCentro('ano')" class="!py-1 !px-2 !text-xs">Ano</button>
-              </div>
-            </div>
-            <div class="relative h-64"><canvas id="g-centros"></canvas></div>
+          <div class="bg-white rounded-3xl p-5">
+            <h3 class="font-extrabold mb-1">Tipo de gasto</h3>
+            <p class="text-xs text-slate-500 mb-3">Quanto é parcela, conta fixa ou compra à vista</p>
+            <div class="relative h-56"><canvas id="g-tipos"></canvas></div>
           </div>
+          <div x-show="anPerfil==='Casa'" class="bg-white rounded-3xl p-5">
+            <h3 class="font-extrabold mb-4">Divisão Alan × Larissa</h3>
+            <div class="relative h-60"><canvas id="g-divisao"></canvas></div>
+          </div>
+        </div>
+
+        <!-- Maiores gastos do mês -->
+        <div x-show="anPeriodo==='mes'" class="bg-white rounded-3xl p-5">
+          <h3 class="font-extrabold mb-3" x-text="'Maiores gastos de ' + nomeMes(mes) + (anPerfil==='Casa' ? '' : ' · ' + anPerfil)"></h3>
+          <ol class="divide-y divide-slate-100">
+            <template x-for="(g, idx) in anMaiores" :key="g.despesaId">
+              <li class="flex items-center gap-3 py-2.5">
+                <span class="w-6 text-center text-xs font-bold text-slate-400" x-text="idx+1"></span>
+                <div class="flex-1 min-w-0">
+                  <div class="font-semibold truncate" x-text="g.descricao"></div>
+                  <div class="text-[11px] text-slate-500" x-text="g.centroCusto + ' · ' + rotuloParcela(g) + (g.origem ? ' · ' + g.origem : '')"></div>
+                </div>
+                <div class="text-right">
+                  <div class="font-bold num" x-text="brl(g.valor)"></div>
+                  <div class="text-[11px] text-slate-500" x-text="pctDe(g.valor, anResumo.total) + '%'"></div>
+                </div>
+              </li>
+            </template>
+          </ol>
+          <p x-show="!anMaiores.length" class="text-sm text-slate-400 py-6 text-center">Nenhum gasto neste mês.</p>
         </div>
       </section>
 
       <!-- ============ ABA PARCELAMENTOS ============ -->
       <section x-show="aba==='compras'" class="space-y-4">
-        <div class="bg-white rounded-3xl p-5 flex items-center justify-between">
-          <div>
-            <h3 class="font-extrabold">Parcelamentos em andamento</h3>
-            <p class="text-xs text-slate-500">A partir de <span x-text="nomeMes(mes)"></span></p>
+        <div class="seg sm:w-72">
+          <button :class="parcPerfil==='Casa' && 'ativo'" @click="parcPerfil='Casa'">🏠 Casa</button>
+          <button :class="parcPerfil==='Alan' && 'ativo'" @click="parcPerfil='Alan'">Alan</button>
+          <button :class="parcPerfil==='Larissa' && 'ativo'" @click="parcPerfil='Larissa'">Larissa</button>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3 md:gap-4">
+          <div class="bg-white rounded-3xl p-5">
+            <div class="text-xs font-semibold text-slate-500" x-text="'Parcelas de ' + nomeMes(mes)"></div>
+            <div class="text-xl md:text-2xl font-extrabold num mt-1" :style="`color:${corPerfil(parcPerfil)}`" x-text="brl(parcTotais.mes)"></div>
+            <div class="text-xs text-slate-500 mt-1"><span x-text="parcTotais.qtd"></span> parcelamentos ativos</div>
           </div>
-          <div class="text-right">
-            <div class="text-xs text-slate-500">Falta pagar</div>
-            <div class="text-xl font-extrabold num text-amber-600" x-text="brl(totalComprometido)"></div>
+          <div class="bg-white rounded-3xl p-5">
+            <div class="text-xs font-semibold text-slate-500">Falta pagar</div>
+            <div class="text-xl md:text-2xl font-extrabold num mt-1 text-amber-600" x-text="brl(parcTotais.restante)"></div>
+            <div class="text-xs text-slate-500 mt-1" x-text="parcPerfil==='Casa' ? 'Alan + Larissa' : 'só a parte de ' + parcPerfil"></div>
           </div>
         </div>
+
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <template x-for="c in (analise?.compras || [])" :key="c.id">
+          <template x-for="c in parcLista" :key="c.id">
             <div class="bg-white rounded-3xl p-5">
               <div class="flex items-start justify-between gap-3">
                 <div class="min-w-0">
                   <div class="font-bold truncate" x-text="c.descricao"></div>
                   <div class="text-xs text-slate-500 mt-0.5">
                     <span x-text="c.centroCusto"></span><span x-show="c.origem" x-text="' · ' + c.origem"></span>
-                    · <span x-text="c.responsavel === 'Dividir' ? 'Dividido' : c.responsavel"></span>
+                    · <span x-text="rotuloDivisao(c)"></span>
                   </div>
                 </div>
                 <div class="text-right shrink-0">
-                  <div class="font-extrabold num" x-text="brl(c.restante)"></div>
-                  <div class="text-[11px] text-slate-500">restante</div>
+                  <div class="font-extrabold num" x-text="brl(c.meuMes)"></div>
+                  <div class="text-[11px] text-slate-500" x-text="c.parcelaAtual ? 'parcela ' + c.parcelaAtual + '/' + c.numParcelas : 'neste mês'"></div>
                 </div>
               </div>
+
+              <!-- Parte de cada um (visão Casa, compra dividida) -->
+              <div x-show="parcPerfil==='Casa' && c.responsavel==='Dividir'" class="mt-3 grid grid-cols-2 gap-2 text-xs">
+                <div class="rounded-xl bg-slate-50 px-3 py-2"><span class="text-blue-600 font-semibold">Alan</span> <span class="num font-bold float-right" x-text="brl(c.valorMesAlan)"></span></div>
+                <div class="rounded-xl bg-slate-50 px-3 py-2"><span class="text-pink-600 font-semibold">Larissa</span> <span class="num font-bold float-right" x-text="brl(c.valorMesLarissa)"></span></div>
+              </div>
+
               <div class="mt-3 h-2 rounded-full bg-slate-100 overflow-hidden">
-                <div class="h-full bg-indigo-500 rounded-full" :style="`width:${Math.max(4, 100 - Math.round((c.mesesRestantes / c.numParcelas) * 100))}%`"></div>
+                <div class="h-full rounded-full" :style="`width:${Math.max(4, 100 - Math.round((c.mesesRestantes / c.numParcelas) * 100))}%; background:${corPerfil(parcPerfil)}`"></div>
               </div>
               <div class="mt-1.5 flex justify-between text-xs text-slate-500">
-                <span><span x-text="c.mesesRestantes"></span> de <span x-text="c.numParcelas"></span> parcelas restantes</span>
-                <span>termina em <b x-text="nomeMes(c.fim, true)"></b></span>
+                <span>faltam <b class="num" x-text="brl(c.meuRestante)"></b> · <span x-text="c.mesesRestantes"></span> meses</span>
+                <span>até <b x-text="nomeMes(c.fim, true)"></b></span>
               </div>
             </div>
           </template>
         </div>
-        <div x-show="analise && !analise.compras.length" class="text-center text-sm text-slate-400 py-10">Nenhum parcelamento em andamento. 🎉</div>
+        <div x-show="analise && !parcLista.length" class="text-center text-sm text-slate-400 py-10" x-text="parcPerfil==='Casa' ? 'Nenhum parcelamento em andamento. 🎉' : 'Nenhum parcelamento em andamento para ' + parcPerfil + '. 🎉'"></div>
       </section>
     </main>
 
@@ -386,6 +532,16 @@
           </div>
         </div>
 
+        <div>
+          <span class="rotulo">Quem paga a fatura/conta?</span>
+          <div class="seg">
+            <button type="button" :class="form.pagoPor==='Alan' && 'ativo'" @click="form.pagoPor='Alan'">Alan</button>
+            <button type="button" :class="form.pagoPor==='Larissa' && 'ativo'" @click="form.pagoPor='Larissa'">Larissa</button>
+          </div>
+          <p class="text-xs text-slate-500 mt-1.5" x-show="form.responsavel!==form.pagoPor"
+             x-text="form.responsavel==='Dividir' ? (form.pagoPor==='Alan' ? 'A parte da Larissa entra no acerto para o Alan.' : 'A parte do Alan entra no acerto para a Larissa.') : (form.responsavel + ' devolve o valor para ' + form.pagoPor + ' no acerto do mês.')"></p>
+        </div>
+
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label class="rotulo">Centro de custo</label>
@@ -400,17 +556,9 @@
         <datalist id="lista-origens"><template x-for="o in origensSugeridas" :key="o"><option :value="o"></option></template></datalist>
 
         <button type="button" @click="form.maisOpcoes=!form.maisOpcoes" class="text-sm font-semibold text-slate-500">
-          <span x-text="form.maisOpcoes ? '− Menos opções' : '+ Mais opções'"></span>
+          <span x-text="form.maisOpcoes ? '− Ocultar observação' : '+ Adicionar observação'"></span>
         </button>
         <div x-show="form.maisOpcoes" class="space-y-4">
-          <div>
-            <span class="rotulo">Quem paga a fatura/conta?</span>
-            <div class="seg">
-              <button type="button" :class="form.pagoPor==='Alan' && 'ativo'" @click="form.pagoPor='Alan'">Alan</button>
-              <button type="button" :class="form.pagoPor==='Larissa' && 'ativo'" @click="form.pagoPor='Larissa'">Larissa</button>
-            </div>
-            <p class="text-xs text-slate-500 mt-1.5">Usado no acerto: quem não pagou a conta transfere a parte dele para quem pagou.</p>
-          </div>
           <div>
             <label class="rotulo">Observação</label>
             <textarea x-model="form.observacao" rows="2" class="campo" maxlength="300"></textarea>

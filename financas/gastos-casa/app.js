@@ -8,6 +8,22 @@ const PALETA = ['#6366f1', '#14b8a6', '#f59e0b', '#ef4444', '#8b5cf6', '#22c55e'
 // Gráficos ficam fora do estado reativo do Alpine
 const graficos = {};
 
+function temaInicial() {
+  try { const t = localStorage.getItem('gc_tema'); if (t === 'escuro' || t === 'claro') return t; } catch {}
+  return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'escuro' : 'claro';
+}
+function aplicarTema(t) {
+  document.documentElement.classList.toggle('dark', t === 'escuro');
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content', t === 'escuro' ? '#0b1120' : '#4f46e5');
+}
+const TIPOS = { parcelada: 'Parcelado', recorrente: 'Fixo mensal', unica: 'À vista' };
+const somar = (arr, f = (x) => x.valor) => arr.reduce((s, x) => s + (f(x) || 0), 0);
+function agrupar(linhas, chave) {
+  const m = {};
+  for (const l of linhas) { const k = l[chave]; (m[k] ||= { nome: k, valor: 0, Alan: 0, Larissa: 0 }); m[k].valor += l.valor; m[k][l.pessoa] += l.valor; }
+  return Object.values(m).sort((a, b) => b.valor - a.valor);
+}
+
 function mesAtual() {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
@@ -67,7 +83,8 @@ document.addEventListener('alpine:init', () => {
     // sessão
     carregando: true,
     logado: false,
-    login: { usuario: '', senha: '', erro: '', enviando: false },
+    login: { usuario: '', senha: '', erro: '', enviando: false, lembrar: true },
+    tema: temaInicial(),
 
     // navegação
     aba: 'mes', // mes | analises | compras
@@ -80,7 +97,9 @@ document.addEventListener('alpine:init', () => {
     transferenciaFeita: false,
     sugestoes: { centros: [], origens: [] },
     analise: null,
-    escopoCentro: 'mes',
+    anPeriodo: 'mes', // mes | ano
+    anPerfil: 'Casa', // Casa | Alan | Larissa
+    parcPerfil: 'Casa',
     buscando: false,
 
     // modais
@@ -93,9 +112,10 @@ document.addEventListener('alpine:init', () => {
     aviso: { texto: '', tipo: 'ok', visivel: false },
 
     // helpers expostos ao HTML
-    brl, nomeMes,
+    brl, nomeMes, somarMesesF: somarMeses,
 
     async init() {
+      aplicarTema(this.tema);
       try {
         const r = await api('/auth');
         this.logado = r.logado;
@@ -113,7 +133,13 @@ document.addEventListener('alpine:init', () => {
       this.login.erro = '';
       this.login.enviando = true;
       try {
-        await api('/auth', { metodo: 'POST', corpo: { acao: 'entrar', usuario: this.login.usuario, senha: this.login.senha } });
+        await api('/auth', { metodo: 'POST', corpo: { acao: 'entrar', usuario: this.login.usuario, senha: this.login.senha, lembrar: this.login.lembrar } });
+        // Pede ao navegador para salvar usuário e senha (Chrome/Edge/Android)
+        try {
+          if (window.PasswordCredential && navigator.credentials) {
+            await navigator.credentials.store(new PasswordCredential({ id: this.login.usuario, password: this.login.senha, name: 'Gastos da Casa' }));
+          }
+        } catch {}
         this.logado = true;
         this.login.senha = '';
         await this.carregar();
@@ -323,67 +349,159 @@ document.addEventListener('alpine:init', () => {
       finally { this.salvando = false; }
     },
 
+    // ---------- tema ----------
+    alternarTema() {
+      this.tema = this.tema === 'escuro' ? 'claro' : 'escuro';
+      aplicarTema(this.tema);
+      try { localStorage.setItem('gc_tema', this.tema); } catch {}
+      this.$nextTick(() => this.desenharGraficos());
+    },
+
+    // ---------- análises (tudo calculado aqui a partir das linhas somadas) ----------
+    get anLinhas() {
+      const p = this.anPerfil;
+      return (this.analise?.linhas || []).filter((l) => p === 'Casa' || l.pessoa === p);
+    },
+    get anMeses() {
+      // Mês: 6 para trás e 6 para frente. Ano: jan a dez.
+      if (this.anPeriodo === 'ano') {
+        const ano = this.mes.slice(0, 4);
+        return Array.from({ length: 12 }, (_, i) => `${ano}-${String(i + 1).padStart(2, '0')}`);
+      }
+      return Array.from({ length: 13 }, (_, i) => somarMeses(this.mes, i - 6));
+    },
+    get anEscopo() {
+      // linhas do período escolhido (o mês atual ou o ano todo)
+      const ano = this.mes.slice(0, 4);
+      return this.anLinhas.filter((l) => (this.anPeriodo === 'mes' ? l.mes === this.mes : l.mes.startsWith(ano)));
+    },
+    totalNoMes(m) { return somar(this.anLinhas.filter((l) => l.mes === m)); },
+    get anResumo() {
+      const escopo = this.anEscopo;
+      const total = somar(escopo);
+      const pago = somar(escopo, (l) => l.pago);
+      const qtd = somar(escopo, (l) => l.qtd);
+      if (this.anPeriodo === 'mes') {
+        const anterior = this.totalNoMes(somarMeses(this.mes, -1));
+        const ult6 = [1, 2, 3, 4, 5, 6].map((n) => this.totalNoMes(somarMeses(this.mes, -n))).filter((v) => v > 0);
+        const media = ult6.length ? Math.round(ult6.reduce((a, b) => a + b, 0) / ult6.length) : 0;
+        const proximo = this.totalNoMes(somarMeses(this.mes, 1));
+        return { total, pago, qtd, anterior, media, proximo,
+          varAnterior: anterior ? Math.round(((total - anterior) / anterior) * 100) : null,
+          varMedia: media ? Math.round(((total - media) / media) * 100) : null };
+      }
+      const porMes = this.anMeses.map((m) => ({ m, v: this.totalNoMes(m) }));
+      const comGasto = porMes.filter((x) => x.v > 0);
+      const maior = comGasto.reduce((a, b) => (b.v > (a?.v || 0) ? b : a), null);
+      const futuro = somar(porMes.filter((x) => x.m > this.mes), (x) => x.v);
+      return { total, pago, qtd, media: comGasto.length ? Math.round(total / comGasto.length) : 0, maior, futuro };
+    },
+    get anCentros() { return agrupar(this.anEscopo, 'centro'); },
+    get anOrigens() { return agrupar(this.anEscopo, 'origem'); },
+    get anTipos() { return agrupar(this.anEscopo.map((l) => ({ ...l, tipoNome: TIPOS[l.tipo] || l.tipo })), 'tipoNome'); },
+    get anMaiores() {
+      // Maiores despesas do mês aberto (soma as duas partes quando é Casa)
+      const p = this.anPerfil;
+      const m = {};
+      for (const i of this.itens) {
+        if (p !== 'Casa' && i.pessoa !== p) continue;
+        (m[i.despesaId] ||= { ...i, valor: 0 }).valor += i.valor;
+      }
+      return Object.values(m).sort((a, b) => b.valor - a.valor).slice(0, 8);
+    },
+    pctDe(v, total) { return total ? Math.round((v / total) * 100) : 0; },
+    variacao(v) {
+      if (v === null || v === undefined) return '—';
+      return (v > 0 ? '▲ ' : v < 0 ? '▼ ' : '') + Math.abs(v) + '%';
+    },
+    corPerfil(p = this.anPerfil) { return p === 'Alan' ? CORES.Alan : p === 'Larissa' ? CORES.Larissa : '#6366f1'; },
+    mudarAnalise(campo, valor) { this[campo] = valor; this.$nextTick(() => this.desenharGraficos()); },
+
+    // ---------- parcelamentos por pessoa ----------
+    get parcLista() {
+      const p = this.parcPerfil;
+      return (this.analise?.compras || [])
+        .map((c) => ({
+          ...c,
+          meuRestante: p === 'Casa' ? c.restante : c['restante' + p] || 0,
+          meuMes: p === 'Casa' ? c.valorMes : c['valorMes' + p] || 0,
+        }))
+        .filter((c) => c.meuRestante > 0);
+    },
+    get parcTotais() {
+      const l = this.parcLista;
+      return { restante: somar(l, (c) => c.meuRestante), mes: somar(l, (c) => c.meuMes), qtd: l.length };
+    },
+    rotuloDivisao(c) {
+      if (c.responsavel !== 'Dividir') return c.responsavel;
+      return `Dividido ${c.pctAlan}/${100 - c.pctAlan}`;
+    },
+
     // ---------- gráficos ----------
     desenharGraficos() {
-      if (!this.analise || typeof Chart === 'undefined') return;
-      const a = this.analise;
+      if (!this.analise || typeof Chart === 'undefined' || this.aba !== 'analises') return;
+      const escuro = this.tema === 'escuro';
+      const corGrade = escuro ? '#1e293b' : '#f1f5f9';
+      const corBorda = escuro ? '#0f172a' : '#ffffff';
       Chart.defaults.font.family = 'Inter, system-ui, sans-serif';
-      Chart.defaults.color = '#64748b';
-      const moeda = (v) => brl(v);
-      const tooltipMoeda = { callbacks: { label: (c) => ` ${c.dataset.label || c.label}: ${moeda(c.raw)}` } };
+      Chart.defaults.color = escuro ? '#94a3b8' : '#64748b';
+      const eixoMoeda = { ticks: { callback: (v) => 'R$ ' + (v / 100).toLocaleString('pt-BR') }, grid: { color: corGrade } };
+      const tooltip = { callbacks: { label: (c) => ` ${c.dataset.label || c.label}: ${brl(c.raw)}` } };
+      const legenda = { position: 'bottom', labels: { usePointStyle: true, boxWidth: 8 } };
       const criar = (id, config) => {
         const el = document.getElementById(id);
         if (!el) return;
         graficos[id]?.destroy();
         graficos[id] = new Chart(el, config);
       };
+      const perfil = this.anPerfil;
+      const pessoas = perfil === 'Casa' ? ['Alan', 'Larissa'] : [perfil];
+      const meses = this.anMeses;
 
-      if (this.aba === 'analises') {
-        criar('g-evolucao', {
-          type: 'bar',
-          data: {
-            labels: a.evolucao.meses.map((m) => nomeMes(m, true)),
-            datasets: ['Alan', 'Larissa'].map((p) => ({
-              label: p, data: a.evolucao[p], backgroundColor: a.evolucao.meses.map((m) => (m === this.mes ? CORES[p] : CORES[p] + '99')),
-              borderRadius: 6, stack: 's',
-            })),
-          },
-          options: {
-            maintainAspectRatio: false,
-            plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 8 } }, tooltip: tooltipMoeda },
-            scales: { x: { stacked: true, grid: { display: false } }, y: { stacked: true, ticks: { callback: (v) => 'R$ ' + (v / 100).toLocaleString('pt-BR') }, grid: { color: '#f1f5f9' } } },
-          },
-        });
+      // Evolução
+      criar('g-evolucao', {
+        type: 'bar',
+        data: {
+          labels: meses.map((m) => nomeMes(m, true)),
+          datasets: pessoas.map((p) => ({
+            label: p,
+            data: meses.map((m) => somar(this.anLinhas.filter((l) => l.mes === m && l.pessoa === p))),
+            backgroundColor: meses.map((m) => (m === this.mes ? CORES[p] : CORES[p] + (m > this.mes ? '40' : '99'))),
+            borderRadius: 6, stack: 's',
+          })),
+        },
+        options: {
+          maintainAspectRatio: false,
+          plugins: { legend: { ...legenda, display: pessoas.length > 1 }, tooltip },
+          scales: { x: { stacked: true, grid: { display: false } }, y: { stacked: true, ...eixoMoeda } },
+        },
+      });
 
-        const centros = this.escopoCentro === 'mes'
-          ? Object.values(a.centrosMes.reduce((acc, c) => { (acc[c.nome] ||= { nome: c.nome, valor: 0 }).valor += c.valor; return acc; }, {})).sort((x, y) => y.valor - x.valor)
-          : a.centrosAno;
-        criar('g-centros', {
-          type: 'bar',
-          data: { labels: centros.map((c) => c.nome), datasets: [{ label: 'Total', data: centros.map((c) => c.valor), backgroundColor: '#6366f1', borderRadius: 6, barThickness: 18 }] },
-          options: {
-            indexAxis: 'y', maintainAspectRatio: false,
-            plugins: { legend: { display: false }, tooltip: tooltipMoeda },
-            scales: { x: { ticks: { callback: (v) => 'R$ ' + (v / 100).toLocaleString('pt-BR') }, grid: { color: '#f1f5f9' } }, y: { grid: { display: false } } },
-          },
-        });
+      // Centros de custo (empilhado por pessoa quando é Casa)
+      const centros = this.anCentros.slice(0, 10);
+      criar('g-centros', {
+        type: 'bar',
+        data: {
+          labels: centros.map((c) => c.nome),
+          datasets: pessoas.map((p) => ({ label: p, data: centros.map((c) => c[p]), backgroundColor: CORES[p], borderRadius: 4, barThickness: 16, stack: 's' })),
+        },
+        options: {
+          indexAxis: 'y', maintainAspectRatio: false,
+          plugins: { legend: { ...legenda, display: pessoas.length > 1 }, tooltip },
+          scales: { x: { stacked: true, ...eixoMoeda }, y: { stacked: true, grid: { display: false } } },
+        },
+      });
 
-        criar('g-origens', {
-          type: 'doughnut',
-          data: { labels: a.origensMes.map((o) => o.nome), datasets: [{ data: a.origensMes.map((o) => o.valor), backgroundColor: PALETA, borderWidth: 3, borderColor: '#fff' }] },
-          options: { maintainAspectRatio: false, cutout: '65%', plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 8 } }, tooltip: tooltipMoeda } },
-        });
-
-        criar('g-divisao', {
-          type: 'doughnut',
-          data: { labels: ['Alan', 'Larissa'], datasets: [{ data: [this.totalDe('Alan'), this.totalDe('Larissa')], backgroundColor: [CORES.Alan, CORES.Larissa], borderWidth: 3, borderColor: '#fff' }] },
-          options: { maintainAspectRatio: false, cutout: '65%', plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 8 } }, tooltip: tooltipMoeda } },
-        });
+      const rosca = (id, lista, cores) => criar(id, {
+        type: 'doughnut',
+        data: { labels: lista.map((o) => o.nome), datasets: [{ data: lista.map((o) => o.valor), backgroundColor: cores || PALETA, borderWidth: 3, borderColor: corBorda }] },
+        options: { maintainAspectRatio: false, cutout: '65%', plugins: { legend: legenda, tooltip } },
+      });
+      rosca('g-origens', this.anOrigens);
+      rosca('g-tipos', this.anTipos, ['#6366f1', '#14b8a6', '#f59e0b']);
+      if (perfil === 'Casa') {
+        rosca('g-divisao', ['Alan', 'Larissa'].map((p) => ({ nome: p, valor: somar(this.anEscopo.filter((l) => l.pessoa === p)) })), [CORES.Alan, CORES.Larissa]);
       }
-    },
-    trocarEscopoCentro(e) { this.escopoCentro = e; this.$nextTick(() => this.desenharGraficos()); },
-    get totalComprometido() {
-      return (this.analise?.compras || []).reduce((s, c) => s + (c.restante || 0), 0);
     },
   }));
 });

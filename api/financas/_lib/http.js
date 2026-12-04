@@ -2,7 +2,6 @@ import { createHmac, timingSafeEqual, createHash } from 'node:crypto';
 import { garantirSchema } from './db.js';
 
 const COOKIE = 'gc_sessao';
-const DURACAO_DIAS = 30;
 
 function segredo() {
   // Se FINANCAS_SEGREDO não existir, deriva da senha + banco.
@@ -22,10 +21,16 @@ export function iguais(a, b) {
   return timingSafeEqual(ha, hb);
 }
 
-export function criarCookieSessao() {
-  const expira = Date.now() + DURACAO_DIAS * 86400_000;
+/**
+ * lembrar = true → sessão de 180 dias (fica logado no aparelho).
+ * lembrar = false → cookie de sessão: some ao fechar o navegador (validade máxima de 12h).
+ */
+export function criarCookieSessao(lembrar = true) {
+  const segundos = lembrar ? 180 * 86400 : 12 * 3600;
+  const expira = Date.now() + segundos * 1000;
   const token = `${expira}.${assinar(String(expira))}`;
-  return `${COOKIE}=${token}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${DURACAO_DIAS * 86400}`;
+  const base = `${COOKIE}=${token}; Path=/; HttpOnly; Secure; SameSite=Strict`;
+  return lembrar ? `${base}; Max-Age=${segundos}` : base;
 }
 
 export const cookieSair = `${COOKIE}=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0`;

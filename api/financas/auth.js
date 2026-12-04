@@ -10,7 +10,7 @@ export default rota({
   },
 
   POST: async (req, res) => {
-    const { acao, usuario, senha } = req.body || {};
+    const { acao, usuario, senha, lembrar } = req.body || {};
 
     if (acao === 'sair') {
       res.setHeader('Set-Cookie', cookieSair);
@@ -36,7 +36,7 @@ export default rota({
     }
 
     await sql`delete from fin_login_falhas where ip = ${ip}`;
-    res.setHeader('Set-Cookie', criarCookieSessao());
+    res.setHeader('Set-Cookie', criarCookieSessao(lembrar !== false));
     res.json({ ok: true });
   },
 }, { publico: true });
