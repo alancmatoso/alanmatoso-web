@@ -295,6 +295,11 @@
             </template>
           </div>
         </div>
+        <!-- Aviso quando o filtro de tipo esconde lançamentos -->
+        <div x-show="pesOcultos > 0" class="flex items-center justify-between gap-3 rounded-2xl bg-amber-50 text-amber-700 px-4 py-2.5 text-sm">
+          <span x-text="pesOcultos + (pesOcultos === 1 ? ' lançamento escondido' : ' lançamentos escondidos') + ' pelo filtro de tipo.'"></span>
+          <button @click="pesTipo='todas'" class="font-bold whitespace-nowrap hover:underline">Mostrar todos</button>
+        </div>
 
         <!-- Resumo: só pessoais -->
         <div x-show="pesVisao==='pessoais'" class="rounded-3xl p-6 text-white shadow-lg bg-gradient-to-br from-indigo-400 to-violet-500">
@@ -355,6 +360,7 @@
             </ul>
             <div x-show="!meusPessoais.length" class="px-5 py-12 text-center text-sm text-slate-400">
               <span x-text="pesTipo==='todas' ? 'Nenhum gasto pessoal neste mês.' : 'Nenhum gasto pessoal desse tipo neste mês.'"></span>
+              <button x-show="pesTipo!=='todas'" @click="pesTipo='todas'" class="block mx-auto mt-2 text-indigo-600 font-semibold">Mostrar todos os tipos</button>
               <button @click="abrirNova(true)" class="block mx-auto mt-2 text-indigo-600 font-semibold">+ Lançar gasto pessoal</button>
             </div>
           </div>

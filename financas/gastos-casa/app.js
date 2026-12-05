@@ -283,6 +283,12 @@ document.addEventListener('alpine:init', () => {
     // ---------- tela Pessoal ----------
     filtrarTipo(lista, tipo) { return tipo === 'todas' || tipo === 'todos' ? lista : lista.filter((i) => i.tipo === tipo); },
     get meusPessoais() { return this.filtrarTipo(this.itens.filter((i) => i.pessoal && i.pessoa === this.eu), this.pesTipo); },
+    // Quantos itens o filtro de tipo está escondendo (para avisar na tela)
+    get pesOcultos() {
+      if (this.pesTipo === 'todas') return 0;
+      const todos = this.itens.filter((i) => i.pessoa === this.eu && (i.pessoal || this.pesVisao === 'mes'));
+      return todos.length - todos.filter((i) => i.tipo === this.pesTipo).length;
+    },
     get minhaCasa() { return this.filtrarTipo(this.itensDe(this.eu), this.pesTipo); },
     soma(lista) { return lista.reduce((s, i) => s + i.valor, 0); },
     pctPagoDe(lista) { const t = this.soma(lista); return t ? Math.round((this.soma(lista.filter((i) => i.pago)) / t) * 100) : 0; },
