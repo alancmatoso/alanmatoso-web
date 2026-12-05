@@ -545,7 +545,7 @@ document.addEventListener('alpine:init', () => {
     get anSeries() {
       if (this.anPerfil === 'Casa') return ['Alan', 'Larissa'].map((p) => ({ nome: p, cor: CORES[p], f: (l) => l.pessoa === p }));
       if (this.anMostraGrupos) return [
-        { nome: 'Casa', cor: CORES.Casa, f: (l) => !l.pessoal },
+        { nome: 'Casal', cor: CORES.Casa, f: (l) => !l.pessoal },
         { nome: 'Pessoal', cor: CORES.Pessoal, f: (l) => !!l.pessoal },
       ];
       return [{ nome: this.anPerfil, cor: CORES[this.anPerfil], f: () => true }];

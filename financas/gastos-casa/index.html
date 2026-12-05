@@ -146,7 +146,7 @@
 
         <!-- Abas (desktop) -->
         <div class="hidden md:block ml-6"><nav class="seg">
-          <button :class="aba==='mes' && 'ativo'" @click="aba='mes'" class="px-4">🏠 Casa</button>
+          <button :class="aba==='mes' && 'ativo'" @click="aba='mes'" class="px-4">💑 Casal</button>
           <button :class="aba==='pessoal' && 'ativo'" @click="aba='pessoal'" class="px-4">👤 Pessoal</button>
           <button :class="aba==='analises' && 'ativo'" @click="aba='analises'" class="px-4">Análises</button>
           <button :class="aba==='compras' && 'ativo'" @click="aba='compras'" class="px-4">Parcelamentos</button>
@@ -221,7 +221,7 @@
               </button>
             </template>
             <div class="col-span-2 bg-white rounded-2xl px-5 py-3 flex items-center justify-between text-sm">
-              <span class="text-slate-500 font-medium">Total da casa no mês</span>
+              <span class="text-slate-500 font-medium">Total do casal no mês</span>
               <span class="font-extrabold num" x-text="brl(totalMes)"></span>
             </div>
           </div>
@@ -318,7 +318,7 @@
             <div class="h-full bg-violet-400 transition-all" :style="`width:${pctDe(soma(meusPessoais), pesTotal)}%`"></div>
           </div>
           <div class="mt-3 grid grid-cols-2 gap-3 text-sm">
-            <div><span class="inline-block w-2.5 h-2.5 rounded-full bg-indigo-600 mr-1.5"></span>🏠 Casa <b class="num" x-text="brl(soma(minhaCasa))"></b> <span class="text-slate-500" x-text="'· ' + pctDe(soma(minhaCasa), pesTotal) + '%'"></span></div>
+            <div><span class="inline-block w-2.5 h-2.5 rounded-full bg-indigo-600 mr-1.5"></span>💑 Casal <b class="num" x-text="brl(soma(minhaCasa))"></b> <span class="text-slate-500" x-text="'· ' + pctDe(soma(minhaCasa), pesTotal) + '%'"></span></div>
             <div><span class="inline-block w-2.5 h-2.5 rounded-full bg-violet-400 mr-1.5"></span>👤 Pessoal <b class="num" x-text="brl(soma(meusPessoais))"></b> <span class="text-slate-500" x-text="'· ' + pctDe(soma(meusPessoais), pesTotal) + '%'"></span></div>
           </div>
           <div class="mt-2 text-xs text-slate-500"><span x-text="pctPagoDe([...minhaCasa, ...meusPessoais])"></span>% pago no total · <span x-text="minhaCasa.length + meusPessoais.length"></span> itens</div>
@@ -376,7 +376,7 @@
           <!-- Minha parte na casa (só em "Gastos do mês") -->
           <div x-show="pesVisao==='mes'" class="bg-white rounded-3xl overflow-hidden borda-casa">
             <div class="flex items-center justify-between px-5 py-4 border-b border-slate-100">
-              <h2 class="font-extrabold text-indigo-600">🏠 <span x-text="'Casa · ' + pctDe(soma(minhaCasa), pesTotal) + '%'"></span>
+              <h2 class="font-extrabold text-indigo-600">💑 <span x-text="'Casal · ' + pctDe(soma(minhaCasa), pesTotal) + '%'"></span>
                 <span class="num text-sm font-bold ml-1" x-text="brl(soma(minhaCasa))"></span></h2>
               <button x-show="minhaCasa.length" @click="marcarTudo(eu)" class="text-xs font-semibold text-indigo-600 hover:underline whitespace-nowrap shrink-0 ml-2"
                       x-text="itensDe(eu).every(i=>i.pago) ? 'Desmarcar todas' : 'Marcar todas pagas'"></button>
@@ -392,7 +392,7 @@
                   <button @click="abrirEditar(i)" class="flex-1 min-w-0 text-left">
                     <div class="font-semibold truncate" :class="i.pago && 'line-through text-slate-400'" x-text="i.descricao"></div>
                     <div class="flex flex-wrap items-center gap-1 mt-1 text-[11px]">
-                      <span class="px-1.5 py-0.5 rounded-md tag-casa font-semibold" x-text="'🏠 ' + i.centroCusto"></span>
+                      <span class="px-1.5 py-0.5 rounded-md tag-casa font-semibold" x-text="'💑 ' + i.centroCusto"></span>
                       <span class="px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-600 font-medium" x-text="rotuloParcela(i)"></span>
                       <span x-show="ehDividida(i)" class="px-1.5 py-0.5 rounded-md bg-violet-50 text-violet-700 font-medium" x-text="'Dividido ' + (i.pessoa==='Alan' ? i.pctAlan : 100-i.pctAlan) + '%'"></span>
                       <span x-show="i.pagoPor !== i.pessoa" class="text-slate-400" x-text="'· paga: ' + i.pagoPor"></span>
@@ -405,7 +405,7 @@
                 </li>
               </template>
             </ul>
-            <div x-show="!minhaCasa.length" class="px-5 py-12 text-center text-sm text-slate-400">Nenhuma conta da casa sua neste mês.</div>
+            <div x-show="!minhaCasa.length" class="px-5 py-12 text-center text-sm text-slate-400">Nenhuma conta do casal sua neste mês.</div>
           </div>
         </div>
       </section>
@@ -415,7 +415,7 @@
         <!-- Filtros -->
         <div class="flex flex-col sm:flex-row gap-3 sm:items-center sm:justify-between">
           <div class="seg sm:w-72">
-            <button :class="anPerfil==='Casa' && 'ativo'" @click="mudarAnalise('anPerfil','Casa')">🏠 Casa</button>
+            <button :class="anPerfil==='Casa' && 'ativo'" @click="mudarAnalise('anPerfil','Casa')">💑 Casal</button>
             <button :class="anPerfil==='Alan' && 'ativo'" @click="mudarAnalise('anPerfil','Alan')">Alan</button>
             <button :class="anPerfil==='Larissa' && 'ativo'" @click="mudarAnalise('anPerfil','Larissa')">Larissa</button>
           </div>
@@ -426,7 +426,7 @@
         </div>
         <!-- No próprio perfil: casa, pessoais ou tudo -->
         <div x-show="anPerfil===eu" class="seg sm:w-96">
-          <button :class="anGrupo==='casa' && 'ativo'" @click="mudarAnalise('anGrupo','casa')">🏠 Casa</button>
+          <button :class="anGrupo==='casa' && 'ativo'" @click="mudarAnalise('anGrupo','casa')">💑 Casal</button>
           <button :class="anGrupo==='pessoal' && 'ativo'" @click="mudarAnalise('anGrupo','pessoal')">👤 Pessoais</button>
           <button :class="anGrupo==='tudo' && 'ativo'" @click="mudarAnalise('anGrupo','tudo')">📋 Tudo</button>
         </div>
@@ -449,7 +449,7 @@
         <!-- KPIs do mês -->
         <div x-show="anPeriodo==='mes'" class="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
           <div class="bg-white rounded-3xl p-5 col-span-2 lg:col-span-1">
-            <div class="text-xs font-semibold text-slate-500" x-text="(anPerfil==='Casa' ? 'Casa' : anPerfil) + ' em ' + nomeMes(mes)"></div>
+            <div class="text-xs font-semibold text-slate-500" x-text="(anPerfil==='Casa' ? 'Casal' : anPerfil) + ' em ' + nomeMes(mes)"></div>
             <div class="text-3xl font-extrabold num mt-1" :style="`color:${corPerfil()}`" x-text="brl(anResumo.total)"></div>
             <div class="mt-3 h-2 rounded-full bg-slate-100 overflow-hidden"><div class="h-full rounded-full bg-emerald-500" :style="`width:${pctDe(anResumo.pago, anResumo.total)}%`"></div></div>
             <div class="mt-1.5 text-xs text-slate-500"><span x-text="pctDe(anResumo.pago, anResumo.total)"></span>% pago · <span x-text="anResumo.qtd"></span> lançamentos</div>
@@ -474,7 +474,7 @@
         <!-- KPIs do ano -->
         <div x-show="anPeriodo==='ano'" class="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
           <div class="bg-white rounded-3xl p-5 col-span-2 lg:col-span-1">
-            <div class="text-xs font-semibold text-slate-500" x-text="(anPerfil==='Casa' ? 'Casa' : anPerfil) + ' em ' + mes.slice(0,4)"></div>
+            <div class="text-xs font-semibold text-slate-500" x-text="(anPerfil==='Casa' ? 'Casal' : anPerfil) + ' em ' + mes.slice(0,4)"></div>
             <div class="text-3xl font-extrabold num mt-1" :style="`color:${corPerfil()}`" x-text="brl(anResumo.total)"></div>
             <div class="text-xs text-slate-500 mt-1"><span x-text="anResumo.qtd"></span> lançamentos no ano</div>
           </div>
@@ -553,7 +553,7 @@
               <li class="flex items-center gap-3 py-2.5">
                 <span class="w-6 text-center text-xs font-bold text-slate-400" x-text="idx+1"></span>
                 <div class="flex-1 min-w-0">
-                  <div class="font-semibold truncate"><span x-show="anPerfil===eu" class="mr-1 px-1 rounded-md text-[11px]" :class="g.pessoal ? 'tag-pessoal' : 'tag-casa'" x-text="g.pessoal ? '👤' : '🏠'"></span><span x-text="g.descricao"></span></div>
+                  <div class="font-semibold truncate"><span x-show="anPerfil===eu" class="mr-1 px-1 rounded-md text-[11px]" :class="g.pessoal ? 'tag-pessoal' : 'tag-casa'" x-text="g.pessoal ? '👤' : '💑'"></span><span x-text="g.descricao"></span></div>
                   <div class="text-[11px] text-slate-500" x-text="g.centroCusto + ' · ' + rotuloParcela(g) + (g.origem ? ' · ' + g.origem : '')"></div>
                 </div>
                 <div class="text-right">
@@ -570,7 +570,7 @@
       <!-- ============ ABA PARCELAMENTOS ============ -->
       <section x-show="aba==='compras'" class="space-y-4">
         <div class="seg sm:w-72">
-          <button :class="parcPerfil==='Casa' && 'ativo'" @click="parcPerfil='Casa'">🏠 Casa</button>
+          <button :class="parcPerfil==='Casa' && 'ativo'" @click="parcPerfil='Casa'">💑 Casal</button>
           <button :class="parcPerfil==='Alan' && 'ativo'" @click="parcPerfil='Alan'">Alan</button>
           <button :class="parcPerfil==='Larissa' && 'ativo'" @click="parcPerfil='Larissa'">Larissa</button>
         </div>
@@ -647,7 +647,7 @@
               <div class="h-full bg-violet-400" :style="`width:${pctDe(parcTotaisPessoal.mes, parcTotais.mes + parcTotaisPessoal.mes)}%`"></div>
             </div>
             <div class="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm">
-              <div><span class="inline-block w-2.5 h-2.5 rounded-full bg-indigo-600 mr-1.5"></span>🏠 Casa <b class="num" x-text="brl(parcTotais.mes)"></b>
+              <div><span class="inline-block w-2.5 h-2.5 rounded-full bg-indigo-600 mr-1.5"></span>💑 Casal <b class="num" x-text="brl(parcTotais.mes)"></b>
                 <span class="text-slate-500" x-text="'· ' + pctDe(parcTotais.mes, parcTotais.mes + parcTotaisPessoal.mes) + '% · falta ' + brl(parcTotais.restante)"></span></div>
               <div><span class="inline-block w-2.5 h-2.5 rounded-full bg-violet-400 mr-1.5"></span>👤 Pessoal <b class="num" x-text="brl(parcTotaisPessoal.mes)"></b>
                 <span class="text-slate-500" x-text="'· ' + pctDe(parcTotaisPessoal.mes, parcTotais.mes + parcTotaisPessoal.mes) + '% · falta ' + brl(parcTotaisPessoal.restante)"></span></div>
@@ -695,13 +695,13 @@
           </div>
 
           <div class="bg-white rounded-3xl p-4 borda-casa space-y-3">
-            <div class="flex justify-between font-extrabold text-indigo-600 px-1"><span>🏠 Casa (minha parte)</span><span class="num" x-text="brl(parcTotais.mes)"></span></div>
+            <div class="flex justify-between font-extrabold text-indigo-600 px-1"><span>💑 Casal (minha parte)</span><span class="num" x-text="brl(parcTotais.mes)"></span></div>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
               <template x-for="c in parcLista" :key="'pc'+c.id">
             <div class="bg-white rounded-3xl p-5">
               <div class="flex items-start justify-between gap-3">
                 <div class="min-w-0">
-                  <div class="font-bold truncate"><span class="mr-1 px-1 rounded-md text-[11px] tag-casa">🏠</span><span x-text="c.descricao"></span></div>
+                  <div class="font-bold truncate"><span class="mr-1 px-1 rounded-md text-[11px] tag-casa">💑</span><span x-text="c.descricao"></span></div>
                   <div class="text-xs text-slate-500 mt-0.5">
                     <span x-text="c.centroCusto"></span><span x-show="c.origem" x-text="' · ' + c.origem"></span>
                     · <span x-text="rotuloDivisao(c)"></span>
@@ -729,7 +729,7 @@
             </div>
           </template>
             </div>
-            <p x-show="!parcLista.length" class="text-sm text-slate-400 text-center py-4">Nenhum parcelamento da casa em andamento.</p>
+            <p x-show="!parcLista.length" class="text-sm text-slate-400 text-center py-4">Nenhum parcelamento do casal em andamento.</p>
           </div>
         </div>
       </section>
@@ -739,7 +739,7 @@
     <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-200 pb-safe">
       <div class="grid grid-cols-5 items-end h-16 px-1">
         <button @click="aba='mes'" class="flex flex-col items-center gap-0.5 text-[11px] font-semibold" :class="aba==='mes' ? 'text-indigo-600' : 'text-slate-400'">
-          <span class="text-xl">🏠</span>Casa
+          <span class="text-xl">💑</span>Casal
         </button>
         <button @click="aba='pessoal'" class="flex flex-col items-center gap-0.5 text-[11px] font-semibold" :class="aba==='pessoal' ? 'text-indigo-600' : 'text-slate-400'">
           <span class="text-xl">👤</span>Pessoal
@@ -776,10 +776,10 @@
         <div>
           <span class="rotulo">Essa despesa é…</span>
           <div class="grid grid-cols-2 gap-2">
-            <button type="button" class="escolha" :class="!form.pessoal && 'casa'" @click="form.pessoal=false">🏠 Da casa</button>
+            <button type="button" class="escolha" :class="!form.pessoal && 'casa'" @click="form.pessoal=false">💑 Do casal</button>
             <button type="button" class="escolha" :class="form.pessoal && 'pessoal'" @click="form.pessoal=true">👤 Pessoal</button>
           </div>
-          <p x-show="form.pessoal" class="text-xs text-slate-500 mt-1.5" x-text="'Fica só para ' + eu + ' e não entra no acerto da casa.'"></p>
+          <p x-show="form.pessoal" class="text-xs text-slate-500 mt-1.5" x-text="'Fica só para ' + eu + ' e não entra no acerto do casal.'"></p>
         </div>
         <div>
           <label class="rotulo" for="campo-descricao">O que é?</label>
@@ -931,11 +931,11 @@
           <div>
             <span class="rotulo">Essa despesa é…</span>
             <div class="grid grid-cols-2 gap-2">
-              <button type="button" class="escolha" :class="!edicao.pessoal && 'casa'" @click="edicao.pessoal=false">🏠 Da casa</button>
+              <button type="button" class="escolha" :class="!edicao.pessoal && 'casa'" @click="edicao.pessoal=false">💑 Do casal</button>
               <button type="button" class="escolha" :class="edicao.pessoal && 'pessoal'" @click="edicao.pessoal=true">👤 Pessoal</button>
             </div>
-            <p x-show="alvo && edicao.pessoal && !alvo.pessoal" class="text-xs text-slate-500 mt-1.5" x-text="'A compra inteira passa a ser só de ' + eu + ' (todas as parcelas) e sai do acerto da casa.'"></p>
-            <p x-show="alvo && !edicao.pessoal && alvo.pessoal" class="text-xs text-slate-500 mt-1.5" x-text="'Passa a aparecer para os dois na Casa, como conta de ' + eu + '.'"></p>
+            <p x-show="alvo && edicao.pessoal && !alvo.pessoal" class="text-xs text-slate-500 mt-1.5" x-text="'A compra inteira passa a ser só de ' + eu + ' (todas as parcelas) e sai do acerto do casal.'"></p>
+            <p x-show="alvo && !edicao.pessoal && alvo.pessoal" class="text-xs text-slate-500 mt-1.5" x-text="'Passa a aparecer para os dois em Casal, como conta de ' + eu + '.'"></p>
           </div>
           <div><label class="rotulo">Descrição</label><input x-model="edicao.descricao" class="campo" maxlength="120"></div>
           <div class="grid grid-cols-2 gap-3">
