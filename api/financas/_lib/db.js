@@ -1,7 +1,14 @@
 import { neon } from '@neondatabase/serverless';
 
 const url = process.env.DATABASE_URL || process.env.POSTGRES_URL;
-export const sql = url ? neon(url) : null;
+// globalThis.__SQL_TESTE__ permite rodar a API contra um banco local nos testes.
+export const sql = globalThis.__SQL_TESTE__ || (url ? neon(url) : null);
+
+// Usuários iniciais. A senha inicial precisa ser trocada no primeiro login.
+const USUARIOS_INICIAIS = [
+  { usuario: 'alanmatoso', nome: 'Alan', hash: 'scrypt$16384$qWXrBcEQRbbwLmLq5bcsvg$mhTHj-WSVey1lsUqXFaUc4p-OK_VynOZBLK1WIwazx0' },
+  { usuario: 'larissaleitao', nome: 'Larissa', hash: 'scrypt$16384$UrOK9FpXMVCtAnXayH1bVw$RTQeNBp9EvY_jIpEL2MfIRihBnxSCYrBfgXr6xcFdqI' },
+];
 
 let schemaPronto = null;
 
@@ -52,6 +59,29 @@ export function garantirSchema() {
         ip text not null,
         criado_em timestamptz not null default now()
       )`,
+      // --- Dois usuários e despesas pessoais (só acrescenta; nada existente muda) ---
+      sql`create table if not exists fin_usuarios (
+        usuario text primary key,
+        nome text not null unique,
+        senha_hash text not null,
+        trocar_senha boolean not null default true,
+        atualizado_em timestamptz not null default now()
+      )`,
+      ...USUARIOS_INICIAIS.map((u) => sql`
+        insert into fin_usuarios (usuario, nome, senha_hash) values (${u.usuario}, ${u.nome}, ${u.hash})
+        on conflict (usuario) do nothing`),
+      // Tudo que já existe fica como "da casa" (pessoal = false)
+      sql`alter table fin_despesas add column if not exists pessoal boolean not null default false`,
+      sql`alter table fin_despesas add column if not exists dono text`,
+      // Transferências do acerto (podem ser parciais). valor > 0: Larissa → Alan; < 0: Alan → Larissa
+      sql`create table if not exists fin_acerto_pagamentos (
+        id serial primary key,
+        mes text not null,
+        valor integer not null,
+        registrado_por text not null default '',
+        criado_em timestamptz not null default now()
+      )`,
+      sql`create index if not exists fin_acerto_pagamentos_mes on fin_acerto_pagamentos(mes)`,
     ]).catch((e) => { schemaPronto = null; throw e; });
   }
   return schemaPronto;

@@ -69,7 +69,7 @@ export function gerarParcelas(d) {
 /**
  * Valida e normaliza o corpo vindo do formulário. Lança Error com mensagem em PT.
  */
-export function normalizarDespesa(b) {
+export function normalizarDespesa(b, eu = null) {
   const erro = (m) => { const e = new Error(m); e.status = 400; throw e; };
   const descricao = String(b.descricao || '').trim();
   if (!descricao) erro('Informe a descrição.');
@@ -91,18 +91,22 @@ export function normalizarDespesa(b) {
   const mesInicio = b.mesInicio;
   if (!mesValido(mesInicio)) erro('Mês inválido.');
 
-  const responsavel = b.responsavel;
+  // Despesa pessoal: é toda de quem está lançando, que também é quem paga. Não entra no acerto.
+  const pessoal = b.pessoal === true;
+  if (pessoal && !PESSOAS.includes(eu)) erro('Entre de novo para lançar despesa pessoal.');
+  const responsavel = pessoal ? eu : b.responsavel;
   if (!['Alan', 'Larissa', 'Dividir'].includes(responsavel)) erro('Responsável inválido.');
 
   let pctAlan = responsavel === 'Dividir' ? Math.round(Number(b.pctAlan ?? 50)) : (responsavel === 'Alan' ? 100 : 0);
   if (!Number.isInteger(pctAlan) || pctAlan < 0 || pctAlan > 100) erro('Porcentagem inválida.');
 
-  const pagoPor = b.pagoPor === 'Larissa' ? 'Larissa' : 'Alan';
+  const pagoPor = pessoal ? eu : (b.pagoPor === 'Larissa' ? 'Larissa' : 'Alan');
   const centroCusto = String(b.centroCusto || 'CASA').trim().toUpperCase().slice(0, 40) || 'CASA';
   const origem = String(b.origem || '').trim().slice(0, 40);
   const observacao = String(b.observacao || '').trim().slice(0, 300);
 
-  return { descricao, tipo, valorTotal, numParcelas, parcelaInicial, mesInicio, responsavel, pctAlan, pagoPor, centroCusto, origem, observacao };
+  return { descricao, tipo, valorTotal, numParcelas, parcelaInicial, mesInicio, responsavel, pctAlan, pagoPor, centroCusto, origem, observacao,
+           pessoal, dono: pessoal ? eu : null };
 }
 
 /**
@@ -113,8 +117,27 @@ export function normalizarDespesa(b) {
 export function calcularAcerto(linhas) {
   let saldo = 0;
   for (const l of linhas) {
-    if (l.pessoa === l.pagoPor) continue;
+    if (l.pessoal || l.pessoa === l.pagoPor) continue;
     saldo += l.pessoa === 'Larissa' ? l.valor : -l.valor;
+  }
+  return saldo;
+}
+
+/** Primeiro mês em que o saldo não acertado passa para o mês seguinte. */
+export const SALDO_DESDE = '2026-12';
+
+/**
+ * Saldo do acerto que vem dos meses anteriores (mesma convenção do acerto: + = Larissa deve ao Alan).
+ * meses: [{ mes, acerto, pago, legado }] em qualquer ordem, só meses < mês atual.
+ * legado = mês marcado como "transferência feita" no sistema antigo, sem valores: conta como quitado.
+ */
+export function calcularSaldoAnterior(meses) {
+  let saldo = 0;
+  for (const m of [...meses].sort((a, b) => a.mes.localeCompare(b.mes))) {
+    if (m.mes < SALDO_DESDE) continue;
+    saldo += m.acerto || 0;
+    if (m.legado && !m.pago) saldo = 0;
+    else saldo -= m.pago || 0;
   }
   return saldo;
 }

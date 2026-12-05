@@ -2,7 +2,7 @@
 const API = '/api/financas';
 const NOMES_MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
 const ORIGENS_PADRAO = ['Cartão Nubank', 'Cartão Santander', 'Cartão Itaú', 'Débito Auto', 'Boleto', 'Pix'];
-const CORES = { Alan: '#3b82f6', Larissa: '#ec4899' };
+const CORES = { Alan: '#3b82f6', Larissa: '#ec4899', Casa: '#4f46e5', Pessoal: '#a78bfa' };
 const PALETA = ['#6366f1', '#14b8a6', '#f59e0b', '#ef4444', '#8b5cf6', '#22c55e', '#0ea5e9', '#f97316', '#64748b', '#d946ef'];
 
 // Gráficos ficam fora do estado reativo do Alpine
@@ -73,7 +73,7 @@ async function api(caminho, { metodo = 'GET', corpo } = {}) {
 
 function formVazio(mes) {
   return {
-    descricao: '', tipo: 'unica', valor: '', modoValor: 'total', numParcelas: 2, parcelaInicial: 1,
+    pessoal: false, descricao: '', tipo: 'unica', valor: '', modoValor: 'total', numParcelas: 2, parcelaInicial: 1,
     meses: 12, mesInicio: mes, responsavel: 'Dividir', pctAlan: 50, pagoPor: 'Alan',
     centroCusto: '', origem: '', observacao: '', maisOpcoes: false,
   };
@@ -85,6 +85,8 @@ document.addEventListener('alpine:init', () => {
     carregando: true,
     logado: false,
     login: { usuario: '', senha: '', erro: '', enviando: false, lembrar: true },
+    usuario: null, // { usuario, nome: 'Alan' | 'Larissa', trocarSenha }
+    senha: { atual: '', nova: '', repetir: '', erro: '', ok: false },
     tema: temaInicial(),
     // PWA
     online: navigator.onLine,
@@ -92,23 +94,31 @@ document.addEventListener('alpine:init', () => {
     ehIOS: /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1),
 
     // navegação
-    aba: 'mes', // mes | analises | compras
+    aba: 'mes', // mes (Casa) | pessoal | analises | compras
     mes: mesAtual(),
     filtroPessoa: 'Alan', // só no celular
 
     // dados
     itens: [],
     acerto: 0,
-    transferenciaFeita: false,
+    situacao: { acertoMes: 0, saldoAnterior: 0, devido: 0, pago: 0, falta: 0, pagamentos: [], legado: null },
+    transf: { valor: '' },
+    pesVisao: 'pessoais', // pessoais | mes
+    pesTipo: 'todas', // todas | recorrente | parcelada | unica
     sugestoes: { centros: [], origens: [] },
     analise: null,
     anPeriodo: 'mes', // mes | ano
     anPerfil: 'Casa', // Casa | Alan | Larissa
+    anGrupo: 'tudo', // casa | pessoal | tudo (só no próprio perfil)
+    anTipo: 'todos', // todos | recorrente | parcelada | unica
+    anCentro: '',
+    anOrigem: '',
     parcPerfil: 'Casa',
+    parcPessoais: false,
     buscando: false,
 
     // modais
-    modal: null, // 'nova' | 'editar' | 'excluir' | 'importar' | 'menu'
+    modal: null, // 'nova' | 'editar' | 'excluir' | 'importar' | 'menu' | 'transferencia' | 'acerto' | 'instalar'
     form: formVazio(mesAtual()),
     salvando: false,
     alvo: null,
@@ -125,7 +135,8 @@ document.addEventListener('alpine:init', () => {
       try {
         const r = await api('/auth');
         this.logado = r.logado;
-        if (this.logado) await this.carregar();
+        this.usuario = r.usuario;
+        if (this.logado) { await this.carregar(); this.exigirTrocaSenha(); }
         // Atalho do ícone do app: "Nova despesa"
         if (this.logado && new URLSearchParams(location.search).has('nova')) {
           history.replaceState(null, '', location.pathname);
@@ -144,7 +155,8 @@ document.addEventListener('alpine:init', () => {
       this.login.erro = '';
       this.login.enviando = true;
       try {
-        await api('/auth', { metodo: 'POST', corpo: { acao: 'entrar', usuario: this.login.usuario, senha: this.login.senha, lembrar: this.login.lembrar } });
+        const r = await api('/auth', { metodo: 'POST', corpo: { acao: 'entrar', usuario: this.login.usuario, senha: this.login.senha, lembrar: this.login.lembrar } });
+        this.usuario = r.usuario;
         // Pede ao navegador para salvar usuário e senha (Chrome/Edge/Android)
         try {
           if (window.PasswordCredential && navigator.credentials) {
@@ -153,7 +165,9 @@ document.addEventListener('alpine:init', () => {
         } catch {}
         this.logado = true;
         this.login.senha = '';
+        this.aba = 'mes';
         await this.carregar();
+        this.exigirTrocaSenha();
       } catch (e) {
         this.login.erro = e.message;
       } finally {
@@ -163,7 +177,41 @@ document.addEventListener('alpine:init', () => {
     async sair() {
       await api('/auth', { metodo: 'POST', corpo: { acao: 'sair' } }).catch(() => {});
       this.logado = false;
+      this.usuario = null;
+      this.itens = [];
+      this.analise = null;
       this.modal = null;
+    },
+    get eu() { return this.usuario?.nome || ''; },
+    get outro() { return this.eu === 'Alan' ? 'Larissa' : 'Alan'; },
+    // Primeiro acesso: abre o perfil e só deixa fechar depois de trocar a senha
+    exigirTrocaSenha() {
+      if (this.usuario?.trocarSenha) { this.senha = { atual: '', nova: '', repetir: '', erro: '', ok: false }; this.modal = 'menu'; }
+    },
+    fecharModal() {
+      if (this.modal === 'menu' && this.usuario?.trocarSenha) return;
+      this.modal = null;
+    },
+    async trocarSenha() {
+      const s = this.senha;
+      s.erro = ''; s.ok = false;
+      if (s.nova.length < 6) { s.erro = 'A nova senha precisa ter pelo menos 6 caracteres.'; return; }
+      if (s.nova !== s.repetir) { s.erro = 'As duas senhas novas não são iguais.'; return; }
+      this.salvando = true;
+      try {
+        await api('/auth', { metodo: 'POST', corpo: { acao: 'senha', senhaAtual: s.atual, novaSenha: s.nova } });
+        try {
+          if (window.PasswordCredential && navigator.credentials) {
+            await navigator.credentials.store(new PasswordCredential({ id: this.usuario.usuario, password: s.nova, name: 'Gastos da Casa' }));
+          }
+        } catch {}
+        this.usuario.trocarSenha = false;
+        this.senha = { atual: '', nova: '', repetir: '', erro: '', ok: true };
+        this.avisar('Senha alterada!');
+      } catch (e) {
+        if (e.status === 401) return this.tratarErro(e);
+        s.erro = e.message;
+      } finally { this.salvando = false; }
     },
     tratarErro(e) {
       if (e.status === 401) { this.logado = false; this.avisar('Sua sessão expirou. Entre de novo.', 'erro'); return; }
@@ -183,7 +231,7 @@ document.addEventListener('alpine:init', () => {
         this._ultimaCarga = Date.now();
         this.itens = r.itens;
         this.acerto = r.acerto;
-        this.transferenciaFeita = r.transferenciaFeita;
+        this.situacao = r.situacao;
         this.sugestoes = r.sugestoes;
         if (this.aba !== 'mes') await this.carregarAba();
       } catch (e) {
@@ -193,7 +241,7 @@ document.addEventListener('alpine:init', () => {
       }
     },
     async carregarAba() {
-      if (this.aba === 'mes') return;
+      if (this.aba === 'mes' || this.aba === 'pessoal') return;
       try {
         this.analise = await api(`/analise?mes=${this.mes}`);
         this.$nextTick(() => this.desenharGraficos());
@@ -209,18 +257,43 @@ document.addEventListener('alpine:init', () => {
     },
 
     // ---------- cálculos da tela ----------
-    itensDe(pessoa) { return this.itens.filter((i) => i.pessoa === pessoa); },
+    // Tela Casa: só despesas da casa (as pessoais ficam na tela Pessoal)
+    get itensCasa() { return this.itens.filter((i) => !i.pessoal); },
+    itensDe(pessoa) { return this.itensCasa.filter((i) => i.pessoa === pessoa); },
     totalDe(pessoa) { return this.itensDe(pessoa).reduce((s, i) => s + i.valor, 0); },
     pagoDe(pessoa) { return this.itensDe(pessoa).filter((i) => i.pago).reduce((s, i) => s + i.valor, 0); },
     pctPago(pessoa) { const t = this.totalDe(pessoa); return t ? Math.round((this.pagoDe(pessoa) / t) * 100) : 0; },
-    get totalMes() { return this.itens.reduce((s, i) => s + i.valor, 0); },
+    get totalMes() { return this.itensCasa.reduce((s, i) => s + i.valor, 0); },
     get mesLiquidado() {
-      return this.itens.length > 0 && this.itens.every((i) => i.pago) && (this.acerto === 0 || this.transferenciaFeita);
+      return this.itensCasa.length > 0 && this.itensCasa.every((i) => i.pago) && this.situacao.falta === 0;
     },
+    // Sentido do acerto: pelo que falta; se já foi quitado, pelo que era devido
+    get sentidoAcerto() { return Math.sign(this.situacao.falta || this.situacao.devido || 0); },
     get textoAcerto() {
-      if (this.acerto > 0) return 'Larissa → Alan';
-      if (this.acerto < 0) return 'Alan → Larissa';
-      return 'Sem transferência';
+      if (this.sentidoAcerto > 0) return 'Larissa transfere para Alan';
+      if (this.sentidoAcerto < 0) return 'Alan transfere para Larissa';
+      return 'Sem transferência neste mês';
+    },
+    get acertoQuitado() { return this.situacao.devido !== 0 && this.situacao.falta === 0; },
+    get pctAcertoPago() {
+      const d = Math.abs(this.situacao.devido);
+      return d ? Math.min(100, Math.round((Math.abs(this.situacao.pago) / d) * 100)) : 0;
+    },
+
+    // ---------- tela Pessoal ----------
+    filtrarTipo(lista, tipo) { return tipo === 'todas' || tipo === 'todos' ? lista : lista.filter((i) => i.tipo === tipo); },
+    get meusPessoais() { return this.filtrarTipo(this.itens.filter((i) => i.pessoal && i.pessoa === this.eu), this.pesTipo); },
+    get minhaCasa() { return this.filtrarTipo(this.itensDe(this.eu), this.pesTipo); },
+    soma(lista) { return lista.reduce((s, i) => s + i.valor, 0); },
+    pctPagoDe(lista) { const t = this.soma(lista); return t ? Math.round((this.soma(lista.filter((i) => i.pago)) / t) * 100) : 0; },
+    get pesTotal() { return this.soma(this.meusPessoais) + this.soma(this.minhaCasa); },
+    async marcarTodasPessoais() {
+      const lista = this.itens.filter((i) => i.pessoal && i.pessoa === this.eu);
+      const pago = !lista.every((i) => i.pago);
+      try {
+        await api('/parcelas', { metodo: 'PATCH', corpo: { mes: this.mes, pessoa: this.eu, pago, escopo: 'pessoal' } });
+        lista.forEach((i) => (i.pago = pago));
+      } catch (e) { this.tratarErro(e); }
     },
     rotuloParcela(i) {
       if (i.total === 0) return 'Fixa';
@@ -238,21 +311,55 @@ document.addEventListener('alpine:init', () => {
     async marcarTudo(pessoa) {
       const pago = !this.itensDe(pessoa).every((i) => i.pago);
       try {
-        await api('/parcelas', { metodo: 'PATCH', corpo: { mes: this.mes, pessoa, pago } });
+        await api('/parcelas', { metodo: 'PATCH', corpo: { mes: this.mes, pessoa, pago, escopo: 'casa' } });
         this.itensDe(pessoa).forEach((i) => (i.pago = pago));
       } catch (e) { this.tratarErro(e); }
     },
-    async alternarTransferencia() {
-      const feita = !this.transferenciaFeita;
-      this.transferenciaFeita = feita;
-      try { await api('/transferencia', { metodo: 'POST', corpo: { mes: this.mes, feita } }); }
-      catch (e) { this.transferenciaFeita = !feita; this.tratarErro(e); }
+    // ---------- transferência do acerto (pode ser parcial; o que faltar vai para o mês seguinte) ----------
+    abrirTransferencia() {
+      this.transf = { valor: centavosParaTexto(Math.abs(this.situacao.falta)) };
+      this.modal = 'transferencia';
+      this.$nextTick(() => document.getElementById('campo-transf')?.select());
+    },
+    preencherTransf(fracao) {
+      const f = Math.abs(this.situacao.falta);
+      this.transf.valor = centavosParaTexto(fracao === 1 ? f : Math.round(f * fracao));
+    },
+    get transfDigitado() { return lerValor(this.transf.valor); },
+    async confirmarTransferencia() {
+      const valor = this.transfDigitado;
+      const falta = Math.abs(this.situacao.falta);
+      if (!valor) return this.avisar('Informe o valor transferido.', 'erro');
+      if (valor > falta) return this.avisar('O valor é maior do que falta (' + brl(falta) + ').', 'erro');
+      this.salvando = true;
+      try {
+        await api('/transferencia', { metodo: 'POST', corpo: { acao: 'pagar', mes: this.mes, valor: valor * this.sentidoAcerto } });
+        this.modal = null;
+        this.avisar(valor === falta ? 'Acerto quitado! 🎉' : 'Transferência registrada. Falta ' + brl(falta - valor) + '.');
+        await this.carregar();
+      } catch (e) { this.tratarErro(e); }
+      finally { this.salvando = false; }
+    },
+    async desfazerTransferencia(p) {
+      this.salvando = true;
+      try {
+        await api('/transferencia', { metodo: 'POST', corpo: p ? { acao: 'desfazer', id: p.id } : { acao: 'desfazer', mes: this.mes, legado: true } });
+        this.avisar('Transferência desfeita.');
+        await this.carregar();
+      } catch (e) { this.tratarErro(e); }
+      finally { this.salvando = false; }
+    },
+    dataCurta(iso) {
+      if (!iso) return '';
+      const d = new Date(iso);
+      return d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
     },
 
     // ---------- nova despesa ----------
-    abrirNova() {
+    abrirNova(pessoal = false) {
       const anterior = this.form;
       this.form = formVazio(this.mes);
+      this.form.pessoal = pessoal === true; // padrão: despesa da casa
       // Lembra o último cartão usado — agiliza lançamentos em sequência
       this.form.origem = anterior.origem || '';
       this.modal = 'nova';
@@ -278,7 +385,8 @@ document.addEventListener('alpine:init', () => {
         n = Math.max(1, Number(f.meses) || 1);
       }
       const qtd = f.tipo === 'parcelada' ? n - inicio + 1 : n;
-      const pct = f.responsavel === 'Dividir' ? Number(f.pctAlan) : f.responsavel === 'Alan' ? 100 : 0;
+      const resp = f.pessoal ? this.eu : f.responsavel;
+      const pct = resp === 'Dividir' ? Number(f.pctAlan) : resp === 'Alan' ? 100 : 0;
       const alan = Math.round((porMes * pct) / 100);
       const fim = somarMeses(f.mesInicio, qtd - 1);
       return { total, porMes, alan, larissa: porMes - alan, qtd, n, inicio, fim, pct };
@@ -300,14 +408,14 @@ document.addEventListener('alpine:init', () => {
         await api('/despesas', {
           metodo: 'POST',
           corpo: {
-            descricao: f.descricao, tipo: f.tipo, valorTotal, numParcelas,
+            pessoal: !!f.pessoal, descricao: f.descricao, tipo: f.tipo, valorTotal, numParcelas,
             parcelaInicial: Number(f.parcelaInicial), mesInicio: f.mesInicio,
             responsavel: f.responsavel, pctAlan: Number(f.pctAlan), pagoPor: f.pagoPor,
             centroCusto: f.centroCusto, origem: f.origem, observacao: f.observacao,
           },
         });
         this.modal = null;
-        this.avisar('Despesa lançada!');
+        this.avisar(f.pessoal ? 'Despesa pessoal lançada!' : 'Despesa lançada!');
         await this.carregar();
       } catch (e) { this.tratarErro(e); }
       finally { this.salvando = false; }
@@ -317,7 +425,7 @@ document.addEventListener('alpine:init', () => {
     abrirEditar(i) {
       this.alvo = i;
       this.edicao = {
-        descricao: i.descricao, centroCusto: i.centroCusto, origem: i.origem, pagoPor: i.pagoPor,
+        pessoal: !!i.pessoal, descricao: i.descricao, centroCusto: i.centroCusto, origem: i.origem, pagoPor: i.pagoPor,
         observacao: i.observacao || '', valor: centavosParaTexto(i.valor),
       };
       this.modal = 'editar';
@@ -328,8 +436,9 @@ document.addEventListener('alpine:init', () => {
       if (!novoValor) return this.avisar('Valor inválido.', 'erro');
       this.salvando = true;
       try {
-        await api('/despesas', { metodo: 'PUT', corpo: { id: i.despesaId, descricao: e.descricao, centroCusto: e.centroCusto, origem: e.origem, pagoPor: e.pagoPor, observacao: e.observacao } });
+        // O valor desta parcela muda antes, para não se perder quando a compra troca entre casa e pessoal
         if (novoValor !== i.valor) await api('/parcelas', { metodo: 'PATCH', corpo: { id: i.id, valor: novoValor } });
+        await api('/despesas', { metodo: 'PUT', corpo: { id: i.despesaId, pessoal: e.pessoal, descricao: e.descricao, centroCusto: e.centroCusto, origem: e.origem, pagoPor: e.pagoPor, observacao: e.observacao } });
         this.modal = null;
         this.avisar('Alterações salvas.');
         await this.carregar();
@@ -395,9 +504,33 @@ document.addEventListener('alpine:init', () => {
     },
 
     // ---------- análises (tudo calculado aqui a partir das linhas somadas) ----------
-    get anLinhas() {
+    // Linhas do perfil escolhido, antes dos filtros de tipo/centro/cartão
+    get anBase() {
       const p = this.anPerfil;
-      return (this.analise?.linhas || []).filter((l) => p === 'Casa' || l.pessoa === p);
+      return (this.analise?.linhas || []).filter((l) => {
+        if (p === 'Casa') return !l.pessoal;
+        if (l.pessoa !== p) return false;
+        if (p !== this.eu) return !l.pessoal;
+        return this.anGrupo === 'tudo' || (this.anGrupo === 'pessoal') === !!l.pessoal;
+      });
+    },
+    get anLinhas() {
+      return this.anBase.filter((l) => (this.anTipo === 'todos' || l.tipo === this.anTipo)
+        && (!this.anCentro || l.centro === this.anCentro) && (!this.anOrigem || l.origem === this.anOrigem));
+    },
+    get anOpcoesCentro() { return [...new Set(this.anBase.map((l) => l.centro))].sort(); },
+    get anOpcoesOrigem() { return [...new Set(this.anBase.map((l) => l.origem))].sort(); },
+    get anFiltrado() { return this.anTipo !== 'todos' || this.anCentro || this.anOrigem; },
+    limparFiltrosAnalise() { this.anTipo = 'todos'; this.anCentro = ''; this.anOrigem = ''; this.$nextTick(() => this.desenharGraficos()); },
+    get anMostraGrupos() { return this.anPerfil === this.eu && this.anGrupo === 'tudo'; },
+    // Séries dos gráficos empilhados: Alan × Larissa (Casa), Casa × Pessoal (meu perfil com "Tudo") ou uma só
+    get anSeries() {
+      if (this.anPerfil === 'Casa') return ['Alan', 'Larissa'].map((p) => ({ nome: p, cor: CORES[p], f: (l) => l.pessoa === p }));
+      if (this.anMostraGrupos) return [
+        { nome: 'Casa', cor: CORES.Casa, f: (l) => !l.pessoal },
+        { nome: 'Pessoal', cor: CORES.Pessoal, f: (l) => !!l.pessoal },
+      ];
+      return [{ nome: this.anPerfil, cor: CORES[this.anPerfil], f: () => true }];
     },
     get anMeses() {
       // Mês: 6 para trás e 6 para frente. Ano: jan a dez.
@@ -433,7 +566,15 @@ document.addEventListener('alpine:init', () => {
       const futuro = somar(porMes.filter((x) => x.m > this.mes), (x) => x.v);
       return { total, pago, qtd, media: comGasto.length ? Math.round(total / comGasto.length) : 0, maior, futuro };
     },
-    get anCentros() { return agrupar(this.anEscopo, 'centro'); },
+    get anCentros() {
+      const series = this.anSeries;
+      const m = {};
+      for (const l of this.anEscopo) {
+        const c = (m[l.centro] ||= { nome: l.centro, valor: 0, Alan: 0, Larissa: 0, Casa: 0, Pessoal: 0 });
+        c.valor += l.valor; c[l.pessoa] += l.valor; c[l.pessoal ? 'Pessoal' : 'Casa'] += l.valor;
+      }
+      return Object.values(m).sort((a, b) => b.valor - a.valor).map((c) => ({ ...c, series }));
+    },
     get anOrigens() { return agrupar(this.anEscopo, 'origem'); },
     get anTipos() { return agrupar(this.anEscopo.map((l) => ({ ...l, tipoNome: TIPOS[l.tipo] || l.tipo })), 'tipoNome'); },
     get anMaiores() {
@@ -441,7 +582,12 @@ document.addEventListener('alpine:init', () => {
       const p = this.anPerfil;
       const m = {};
       for (const i of this.itens) {
-        if (p !== 'Casa' && i.pessoa !== p) continue;
+        if (p === 'Casa' ? i.pessoal : i.pessoa !== p) continue;
+        if (p !== 'Casa' && p !== this.eu && i.pessoal) continue;
+        if (p === this.eu && this.anGrupo !== 'tudo' && (this.anGrupo === 'pessoal') !== !!i.pessoal) continue;
+        if (this.anTipo !== 'todos' && i.tipo !== this.anTipo) continue;
+        if (this.anCentro && i.centroCusto !== this.anCentro) continue;
+        if (this.anOrigem && (i.origem || 'Sem origem') !== this.anOrigem) continue;
         (m[i.despesaId] ||= { ...i, valor: 0 }).valor += i.valor;
       }
       return Object.values(m).sort((a, b) => b.valor - a.valor).slice(0, 8);
@@ -452,12 +598,21 @@ document.addEventListener('alpine:init', () => {
       return (v > 0 ? '▲ ' : v < 0 ? '▼ ' : '') + Math.abs(v) + '%';
     },
     corPerfil(p = this.anPerfil) { return p === 'Alan' ? CORES.Alan : p === 'Larissa' ? CORES.Larissa : '#6366f1'; },
-    mudarAnalise(campo, valor) { this[campo] = valor; this.$nextTick(() => this.desenharGraficos()); },
+    mudarAnalise(campo, valor) {
+      this[campo] = valor;
+      // Filtros de centro/cartão que não existem no novo perfil são limpos
+      if (campo === 'anPerfil' || campo === 'anGrupo') {
+        if (this.anCentro && !this.anOpcoesCentro.includes(this.anCentro)) this.anCentro = '';
+        if (this.anOrigem && !this.anOpcoesOrigem.includes(this.anOrigem)) this.anOrigem = '';
+      }
+      this.$nextTick(() => this.desenharGraficos());
+    },
 
     // ---------- parcelamentos por pessoa ----------
-    get parcLista() {
-      const p = this.parcPerfil;
+    // Parcelamentos de um perfil. pessoais = true traz só os pessoais de quem está logado.
+    parcDe(p, pessoais = false) {
       return (this.analise?.compras || [])
+        .filter((c) => (pessoais ? c.pessoal : !c.pessoal))
         .map((c) => ({
           ...c,
           meuRestante: p === 'Casa' ? c.restante : c['restante' + p] || 0,
@@ -465,10 +620,12 @@ document.addEventListener('alpine:init', () => {
         }))
         .filter((c) => c.meuRestante > 0);
     },
-    get parcTotais() {
-      const l = this.parcLista;
-      return { restante: somar(l, (c) => c.meuRestante), mes: somar(l, (c) => c.meuMes), qtd: l.length };
-    },
+    get parcLista() { return this.parcDe(this.parcPerfil); },
+    get parcListaPessoal() { return this.parcDe(this.eu, true); },
+    get parcVerPessoais() { return this.parcPessoais && this.parcPerfil === this.eu; },
+    totaisDe(l) { return { restante: somar(l, (c) => c.meuRestante), mes: somar(l, (c) => c.meuMes), qtd: l.length }; },
+    get parcTotais() { return this.totaisDe(this.parcLista); },
+    get parcTotaisPessoal() { return this.totaisDe(this.parcListaPessoal); },
     rotuloDivisao(c) {
       if (c.responsavel !== 'Dividir') return c.responsavel;
       return `Dividido ${c.pctAlan}/${100 - c.pctAlan}`;
@@ -492,7 +649,7 @@ document.addEventListener('alpine:init', () => {
         graficos[id] = new Chart(el, config);
       };
       const perfil = this.anPerfil;
-      const pessoas = perfil === 'Casa' ? ['Alan', 'Larissa'] : [perfil];
+      const series = this.anSeries;
       const meses = this.anMeses;
 
       // Evolução
@@ -500,31 +657,32 @@ document.addEventListener('alpine:init', () => {
         type: 'bar',
         data: {
           labels: meses.map((m) => nomeMes(m, true)),
-          datasets: pessoas.map((p) => ({
-            label: p,
-            data: meses.map((m) => somar(this.anLinhas.filter((l) => l.mes === m && l.pessoa === p))),
-            backgroundColor: meses.map((m) => (m === this.mes ? CORES[p] : CORES[p] + (m > this.mes ? '40' : '99'))),
+          datasets: series.map((s) => ({
+            label: s.nome,
+            data: meses.map((m) => somar(this.anLinhas.filter((l) => l.mes === m && s.f(l)))),
+            backgroundColor: meses.map((m) => (m === this.mes ? s.cor : s.cor + (m > this.mes ? '40' : '99'))),
             borderRadius: 6, stack: 's',
           })),
         },
         options: {
           maintainAspectRatio: false,
-          plugins: { legend: { ...legenda, display: pessoas.length > 1 }, tooltip },
+          plugins: { legend: { ...legenda, display: series.length > 1 }, tooltip },
           scales: { x: { stacked: true, grid: { display: false } }, y: { stacked: true, ...eixoMoeda } },
         },
       });
 
-      // Centros de custo (empilhado por pessoa quando é Casa)
+      // Centros de custo (empilhado por pessoa na Casa, ou casa × pessoal no meu perfil)
       const centros = this.anCentros.slice(0, 10);
+      const chave = (s) => (series.length === 1 ? 'valor' : s.nome);
       criar('g-centros', {
         type: 'bar',
         data: {
           labels: centros.map((c) => c.nome),
-          datasets: pessoas.map((p) => ({ label: p, data: centros.map((c) => c[p]), backgroundColor: CORES[p], borderRadius: 4, barThickness: 16, stack: 's' })),
+          datasets: series.map((s) => ({ label: s.nome, data: centros.map((c) => c[chave(s)]), backgroundColor: s.cor, borderRadius: 4, barThickness: 16, stack: 's' })),
         },
         options: {
           indexAxis: 'y', maintainAspectRatio: false,
-          plugins: { legend: { ...legenda, display: pessoas.length > 1 }, tooltip },
+          plugins: { legend: { ...legenda, display: series.length > 1 }, tooltip },
           scales: { x: { stacked: true, ...eixoMoeda }, y: { stacked: true, grid: { display: false } } },
         },
       });

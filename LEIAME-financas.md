@@ -23,23 +23,21 @@ O seu `index.html` atual não muda. Se o repositório já tiver um `package.json
 1. **Crie o banco gratuito.** Na Vercel, abra o projeto do site → aba **Storage** → **Create Database** → escolha **Neon (Postgres)** → plano **Free** → conecte ao projeto.
    A Vercel cria sozinha a variável `DATABASE_URL`. As tabelas são criadas automaticamente no primeiro acesso.
 
-2. **Crie o login.** No projeto, vá em **Settings → Environment Variables** e adicione:
-   | Nome | Valor |
-   |---|---|
-   | `FINANCAS_USUARIO` | o usuário que vocês vão usar (ex: `casa`) |
-   | `FINANCAS_SENHA` | uma senha forte (12+ caracteres) |
+2. **Usuários.** São dois, criados sozinhos no banco (tabela `fin_usuarios`) no primeiro acesso: `alanmatoso` e `larissaleitao`.
+   Cada um recebe uma senha inicial e o app pede para trocar no primeiro login. Depois, a senha pode ser trocada a qualquer momento no perfil (toque no círculo com a inicial, no topo).
+   A senha fica guardada no banco só como hash (scrypt), nunca em texto.
 
-   Opcional: `FINANCAS_SEGREDO`, um texto aleatório longo usado para assinar a sessão. Se você não criar, ele é derivado da senha. Ao trocar a senha, todo mundo é deslogado.
+   Opcional: `FINANCAS_SEGREDO`, um texto aleatório longo usado para assinar a sessão. Se não existir, ele é derivado de `FINANCAS_SENHA` (variável antiga, que pode continuar lá) e do banco.
 
 3. **Suba o código.** Faça commit e push no GitHub, ou use `vercel --prod`. Se você adicionou as variáveis depois do último deploy, faça **Redeploy**.
 
-4. **Acesse** `alanmatoso.com/financas/gastos-casa/` e entre com o usuário e a senha.
+4. **Acesse** `alanmatoso.com/financas/gastos-casa/` e entre com o seu usuário e senha.
 
 5. **Traga os dados de 2026:** no menu **⋮ → Importar planilha antiga** estão as instruções. Importe **uma vez só**.
 
 ## Segurança
 
-- A senha fica só nas variáveis da Vercel, nunca no código nem no navegador.
+- As senhas ficam no banco só como hash (scrypt). Cada um troca a sua no perfil.
 - A sessão é um cookie `HttpOnly` + `Secure` + `SameSite=Strict`, assinado, válido por 30 dias.
 - Depois de 5 tentativas erradas, o login bloqueia aquele IP por 15 minutos.
 - Todas as rotas de dados exigem login. A página tem `noindex`, para não aparecer no Google.
@@ -52,3 +50,18 @@ O seu `index.html` atual não muda. Se o repositório já tiver um `package.json
 - **Fixa mensal:** repete o mesmo valor por N meses (ex: internet, aluguel).
 - **Dividir:** 50/50 por padrão, ou outra porcentagem no controle deslizante.
 - **Acerto:** quem não pagou a conta transfere a parte dele para quem pagou. Por padrão, quem paga é o Alan, igual à planilha antiga. Para mudar, use "Mais opções → Quem paga a fatura/conta".
+
+## Casa e Pessoal
+
+- **Casa** (antiga tela Mês): as despesas divididas da casa, o acerto e o total de cada um. Tudo o que foi cadastrado antes desta versão continua aqui.
+- **Pessoal**: despesas marcadas como pessoais na hora de lançar. Só quem lançou vê (o filtro é feito no servidor). Não entram no acerto.
+  "Gastos pessoais" mostra só as pessoais; "Gastos do mês" soma as pessoais com a sua parte na casa.
+- Ao editar, dá para trocar uma despesa entre "Da casa" e "Pessoal". De casa para pessoal, a compra inteira passa a ser de quem está editando.
+- **Parcelas**: Casa, Alan e Larissa como antes; no seu nome, "Incluir meus pessoais" mostra casa e pessoal juntos.
+- **Análises**: filtros por tipo, centro de custo e cartão; no seu nome, escolha Casa, Pessoais ou Tudo.
+
+## Acerto e transferências
+
+- "Marcar transferência como feita" abre uma janela já com o valor total. Dá para registrar só uma parte (Metade ou Outro valor).
+- O que não for acertado passa sozinho para o mês seguinte, a partir de dezembro de 2026. Meses marcados como transferidos na versão antiga continuam quitados.
+- Em "ver detalhes" aparecem todas as transferências do mês, com opção de desfazer.
