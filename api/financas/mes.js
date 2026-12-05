@@ -9,7 +9,7 @@ export default rota({
     if (!mesValido(mes)) throw erro(400, 'Mês inválido.');
     const eu = req.eu;
 
-    const [itens, sugestoes] = await Promise.all([
+    const [itens, sugestoes, mesesPes] = await Promise.all([
       // Despesas da casa + as pessoais de quem está logado (as do outro nunca saem do servidor)
       sql`
         select p.id, p.despesa_id as "despesaId", p.mes, p.numero, p.total, p.pessoa, p.valor, p.pago,
@@ -24,6 +24,10 @@ export default rota({
         union all
         select 'origem', origem, count(*) from fin_despesas where origem <> '' and (not pessoal or dono = ${eu}) group by origem
         order by n desc`,
+      // Meses em que eu tenho gasto pessoal (para a tela Pessoal apontar onde estão)
+      sql`
+        select distinct p.mes from fin_parcelas p join fin_despesas d on d.id = p.despesa_id
+        where d.pessoal and d.dono = ${eu} order by p.mes`,
     ]);
 
     const acerto = calcularAcerto(itens);
@@ -35,6 +39,7 @@ export default rota({
       itens,
       acerto,
       situacao,
+      mesesPessoais: mesesPes.map((r) => r.mes),
       sugestoes: {
         centros: sugestoes.filter((s) => s.tipo === 'cc').map((s) => s.valor),
         origens: sugestoes.filter((s) => s.tipo === 'origem').map((s) => s.valor),

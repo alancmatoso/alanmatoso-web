@@ -2,7 +2,7 @@
 // - Tela (HTML/JS): rede primeiro, cópia guardada se estiver sem internet.
 // - Bibliotecas e fontes (CDN): usa a cópia guardada e atualiza em segundo plano.
 // - Dados (/api): nunca guardados — sempre vêm do servidor.
-const VERSAO = 'gc-v2';
+const VERSAO = 'gc-v3';
 const BASE = '/financas/gastos-casa/';
 const ESSENCIAIS = [
   BASE,

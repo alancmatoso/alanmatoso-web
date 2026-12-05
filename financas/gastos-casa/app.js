@@ -106,6 +106,7 @@ document.addEventListener('alpine:init', () => {
     pesVisao: 'pessoais', // pessoais | mes
     pesTipo: 'todas', // todas | recorrente | parcelada | unica
     sugestoes: { centros: [], origens: [] },
+    mesesPessoais: [],
     analise: null,
     anPeriodo: 'mes', // mes | ano
     anPerfil: 'Casa', // Casa | Alan | Larissa
@@ -233,6 +234,7 @@ document.addEventListener('alpine:init', () => {
         this.acerto = r.acerto;
         this.situacao = r.situacao;
         this.sugestoes = r.sugestoes;
+        this.mesesPessoais = r.mesesPessoais || [];
         if (this.aba !== 'mes') await this.carregarAba();
       } catch (e) {
         this.tratarErro(e);
@@ -246,6 +248,16 @@ document.addEventListener('alpine:init', () => {
         this.analise = await api(`/analise?mes=${this.mes}`);
         this.$nextTick(() => this.desenharGraficos());
       } catch (e) { this.tratarErro(e); }
+    },
+    // Meses mais próximos (antes e depois) com gasto pessoal, para a tela vazia
+    get pesOutrosMeses() {
+      const antes = this.mesesPessoais.filter((m) => m < this.mes).slice(-2);
+      const depois = this.mesesPessoais.filter((m) => m > this.mes).slice(0, 2);
+      return [...antes, ...depois];
+    },
+    irParaMes(m) {
+      this.mes = m;
+      this.carregar();
     },
     mudarMes(n) {
       this.mes = somarMeses(this.mes, n);

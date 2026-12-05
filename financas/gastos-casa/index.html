@@ -361,6 +361,14 @@
             <div x-show="!meusPessoais.length" class="px-5 py-12 text-center text-sm text-slate-400">
               <span x-text="pesTipo==='todas' ? 'Nenhum gasto pessoal neste mês.' : 'Nenhum gasto pessoal desse tipo neste mês.'"></span>
               <button x-show="pesTipo!=='todas'" @click="pesTipo='todas'" class="block mx-auto mt-2 text-indigo-600 font-semibold">Mostrar todos os tipos</button>
+              <div x-show="pesTipo==='todas' && pesOutrosMeses.length" class="mt-3">
+                <p class="text-slate-500">Seus gastos pessoais estão em:</p>
+                <div class="flex flex-wrap justify-center gap-2 mt-2">
+                  <template x-for="m in pesOutrosMeses" :key="m">
+                    <button @click="irParaMes(m)" class="chip ativo" x-text="nomeMes(m)"></button>
+                  </template>
+                </div>
+              </div>
               <button @click="abrirNova(true)" class="block mx-auto mt-2 text-indigo-600 font-semibold">+ Lançar gasto pessoal</button>
             </div>
           </div>
