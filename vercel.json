@@ -1,0 +1,6 @@
+{
+  "redirects": [
+    { "source": "/condom%C3%ADnio/:path*", "destination": "/condominio/:path*", "permanent": false },
+    { "source": "/condomínio/:path*", "destination": "/condominio/:path*", "permanent": false }
+  ]
+}

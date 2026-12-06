@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#4338ca">
+  <title>Condomínio Monte Gargano</title>
+  <link rel="manifest" href="/condominio/monte-gargano/manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="32x32" href="/condominio/monte-gargano/icones/favicon-32.png">
+  <link rel="apple-touch-icon" href="/condominio/monte-gargano/icones/apple-touch-icon.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Monte Gargano">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>tailwind.config = { theme: { extend: { fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] } } } };</script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.6/dist/chart.umd.min.js"></script>
+  <script src="/condominio/monte-gargano/comum.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.3/dist/cdn.min.js"></script>
+  <style>
+    [x-cloak] { display: none !important; }
+    body { -webkit-tap-highlight-color: transparent; background: #f5f5fb; color: #1e1b4b; }
+    .card { background: #fff; border-radius: 16px; box-shadow: 0 1px 3px rgba(30,27,75,.08); }
+    .num { font-variant-numeric: tabular-nums; }
+    input { font-size: 16px; }
+    .pt-safe { padding-top: env(safe-area-inset-top); }
+  </style>
+</head>
+<body class="font-sans min-h-screen" x-data="morador()" x-init="iniciar()">
+<div x-cloak class="max-w-md mx-auto pt-safe pb-10">
+
+  <!-- Login -->
+  <template x-if="tela === 'login'">
+    <form class="px-6 pt-20 flex flex-col gap-4" @submit.prevent="entrar()">
+      <img src="/condominio/monte-gargano/icones/icone-192.png" alt="" class="w-16 h-16 rounded-2xl">
+      <div><p class="text-sm text-slate-500">Monte Gargano Residence</p><h1 class="text-2xl font-bold">Prestação de contas</h1></div>
+      <label class="flex flex-col gap-1 text-sm font-medium">Senha dos moradores
+        <input type="password" x-model="senha" autocomplete="current-password" required class="border border-indigo-200 rounded-xl px-3 py-3 outline-none focus:ring-2 focus:ring-indigo-300">
+      </label>
+      <label class="flex items-center gap-2 text-sm"><input type="checkbox" x-model="lembrar" class="w-5 h-5 accent-indigo-600"> Manter conectado</label>
+      <p class="text-sm text-red-600" x-show="erro" x-text="erro"></p>
+      <button class="bg-indigo-700 text-white font-semibold rounded-xl py-3 disabled:opacity-60" :disabled="carregando">Entrar</button>
+    </form>
+  </template>
+
+  <template x-if="tela !== 'login' && d">
+    <div>
+      <div class="bg-indigo-50 text-indigo-700 text-xs px-4 py-2 text-center" x-show="d.fechadoAte">
+        Contas fechadas até <span x-text="mesLongo(d.fechadoAte)"></span>. Os meses seguintes aparecem aqui assim que o síndico concluir a conferência.
+      </div>
+
+      <!-- Painel -->
+      <div x-show="tela === 'painel'" class="px-4 py-5 flex flex-col gap-4">
+        <div class="flex justify-between items-center">
+          <div><p class="text-sm text-slate-500">Monte Gargano Residence</p><h1 class="text-2xl font-bold" x-text="'Painel ' + d.ano"></h1></div>
+          <a :href="d.driveUrl" target="_blank" rel="noopener" class="text-sm font-semibold text-indigo-700 border border-indigo-200 rounded-xl px-3 py-2.5">Abrir no Drive</a>
+        </div>
+        <template x-if="!d.meses.length"><p class="card p-5 text-sm text-slate-500">Ainda não há meses fechados para mostrar.</p></template>
+        <template x-if="d.meses.length">
+          <div class="flex flex-col gap-4">
+            <div class="flex gap-2 overflow-x-auto pb-1 -mx-4 px-4">
+              <button @click="periodo = 'ano'" :class="periodo === 'ano' ? 'bg-indigo-700 text-white' : 'bg-white'" class="px-4 py-2 rounded-full text-sm shrink-0">Ano</button>
+              <template x-for="m in [...d.meses].reverse()" :key="m.mes">
+                <button @click="periodo = m.mes" :class="periodo === m.mes ? 'bg-indigo-700 text-white' : 'bg-white'" class="px-4 py-2 rounded-full text-sm shrink-0" x-text="nomeMes(m.mes)"></button>
+              </template>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div class="card p-4 flex flex-col gap-1"><span class="text-xs text-slate-500">Saldo em caixa</span><span class="text-xl font-bold num" x-text="brl(resumo.saldo)"></span><span class="text-xs text-slate-500" x-text="'em ' + fimDoMes(resumo.ultimo.mes)"></span></div>
+              <div class="card p-4 flex flex-col gap-1"><span class="text-xs text-slate-500" x-text="'Taxas em dia (' + nomeMes(resumo.ultimo.mes).slice(0,3).toLowerCase() + ')'"></span><span class="text-xl font-bold num" x-text="resumo.ultimo.taxasPagas + ' de ' + d.totalAptos"></span><span class="text-xs text-slate-500 num" x-text="brl(resumo.ultimo.taxasValor)"></span></div>
+              <div class="card p-4 flex flex-col gap-1"><span class="text-xs text-slate-500" x-text="periodo === 'ano' ? 'Arrecadado no ano' : 'Arrecadado no mês'"></span><span class="text-xl font-bold num" x-text="brl(resumo.arrecadado)"></span><span class="text-xs text-slate-500" x-text="resumo.rotulo"></span></div>
+              <div class="card p-4 flex flex-col gap-1"><span class="text-xs text-slate-500" x-text="periodo === 'ano' ? 'Gasto no ano' : 'Gasto no mês'"></span><span class="text-xl font-bold num" x-text="brl(resumo.gasto)"></span><span class="text-xs text-slate-500" x-text="resumo.rotulo"></span></div>
+            </div>
+            <div class="card p-5 flex flex-col gap-3" x-show="periodo === 'ano'">
+              <h2 class="font-semibold">Gastos por mês</h2>
+              <div class="h-44"><canvas x-init="canvasGrafico = $el; $nextTick(() => desenhar())"></canvas></div>
+            </div>
+            <div class="card p-5 flex flex-col gap-3">
+              <h2 class="font-semibold">Centros de custo</h2>
+              <template x-for="c in centros" :key="c.nome">
+                <a :href="'#centro/' + encodeURIComponent(c.nome)" class="flex flex-col gap-1.5">
+                  <div class="flex justify-between text-sm"><span x-text="rotuloCentro(c.nome)"></span><span class="font-semibold num" x-text="brl(c.total)"></span></div>
+                  <div class="h-2 bg-indigo-100 rounded"><div class="h-2 rounded" :style="`width:${c.pct}%;background:${corCentro(c.nome)}`"></div></div>
+                </a>
+              </template>
+              <p class="text-xs text-slate-500">Água individualizada desde jun/2026: não entra mais no caixa.</p>
+              <p class="text-xs text-slate-500" x-show="resumo.outros" x-text="'Tarifas bancárias e outros ajustes (não entram nos centros): ' + brl(resumo.outros)"></p>
+            </div>
+            <div class="card p-5 flex flex-col gap-3">
+              <h2 class="font-semibold">Últimos gastos</h2>
+              <template x-for="g in gastosPeriodo.slice(0, 8)" :key="g.id">
+                <a :href="'#gasto/' + g.id" class="flex justify-between gap-3 text-sm"><span class="truncate" x-text="dm(g.data) + ' · ' + g.descricao"></span><span class="font-semibold num shrink-0" x-text="brl(g.valor)"></span></a>
+              </template>
+            </div>
+          </div>
+        </template>
+        <button @click="sair()" class="text-xs text-slate-500 underline self-center mt-2">Sair</button>
+      </div>
+
+      <!-- Centro de custo -->
+      <div x-show="tela === 'centro'" class="px-4 py-5 flex flex-col gap-4">
+        <a href="#" class="text-sm text-indigo-700">‹ Painel</a>
+        <div><p class="text-sm text-slate-500" x-text="'Centro de custo · ' + d.ano"></p><h1 class="text-2xl font-bold" x-text="rotuloCentro(centroAtual)"></h1></div>
+        <div class="grid grid-cols-2 gap-3">
+          <div class="card p-4 flex flex-col gap-1"><span class="text-xs text-slate-500">Total</span><span class="text-xl font-bold num" x-text="brl(centroInfo.total)"></span></div>
+          <div class="card p-4 flex flex-col gap-1"><span class="text-xs text-slate-500">Média por mês</span><span class="text-xl font-bold num" x-text="brl(centroInfo.media)"></span><span class="text-xs text-slate-500" x-text="centroInfo.meses + ' mês(es) com gasto'"></span></div>
+        </div>
+        <p class="text-xs text-slate-500" x-show="centroAtual === 'Água'">Água individualizada desde jun/2026: não entra mais no caixa.</p>
+        <p class="text-xs text-slate-500" x-show="centroAtual === 'Limpeza'">Inclui serviço e material de limpeza.</p>
+        <div class="card divide-y divide-indigo-50">
+          <template x-for="g in centroInfo.lista" :key="g.id">
+            <a :href="'#gasto/' + g.id" class="flex justify-between gap-3 text-sm p-4"><span class="truncate" x-text="dm(g.data) + ' · ' + g.descricao"></span><span class="font-semibold num shrink-0" x-text="brl(g.valor)"></span></a>
+          </template>
+        </div>
+      </div>
+
+      <!-- Gasto -->
+      <div x-show="tela === 'gasto'" class="px-4 py-5 flex flex-col gap-4">
+        <a href="javascript:history.back()" class="text-sm text-indigo-700">‹ Voltar</a>
+        <template x-if="gasto">
+          <div class="flex flex-col gap-4">
+            <div><p class="text-sm text-slate-500" x-text="rotuloCentro(gasto.centro)"></p><h1 class="text-xl font-bold" x-text="gasto.descricao"></h1></div>
+            <div class="card p-5 flex flex-col gap-2 text-sm">
+              <div class="flex justify-between"><span class="text-slate-500">Valor</span><span class="font-bold num" x-text="brl(gasto.valor)"></span></div>
+              <div class="flex justify-between"><span class="text-slate-500">Data</span><span x-text="br(gasto.data)"></span></div>
+              <div class="flex justify-between" x-show="gasto.categoria"><span class="text-slate-500">Categoria</span><span x-text="gasto.categoria"></span></div>
+            </div>
+            <template x-for="c in gasto.comprovantes" :key="c.i">
+              <div class="card p-3 flex flex-col gap-3">
+                <img :src="`/api/condominio/dados?img=${gasto.id}&i=${c.i}`" alt="Comprovante" class="w-full rounded-xl bg-indigo-50 min-h-40" loading="lazy"
+                     @error="$el.replaceWith(Object.assign(document.createElement('p'), {className:'text-sm text-slate-500 p-4', textContent:'Pré-visualização indisponível.'}))">
+                <a :href="c.drive" target="_blank" rel="noopener" class="text-center text-sm font-semibold text-indigo-700 border border-indigo-200 rounded-xl py-2.5">Ver no Drive</a>
+              </div>
+            </template>
+            <p class="text-sm text-slate-500" x-show="!gasto.comprovantes.length">Comprovante ainda não anexado.</p>
+          </div>
+        </template>
+      </div>
+    </div>
+  </template>
+</div>
+
+<script>
+function morador() {
+  return {
+    ...Comum,
+    tela: 'carregando', senha: '', lembrar: true, erro: '', carregando: false,
+    d: null, periodo: 'ano', centroAtual: '', gasto: null, canvasGrafico: null,
+
+    async iniciar() {
+      registrarSW('/condominio/monte-gargano/');
+      const s = await api('/api/condominio/auth?papel=morador');
+      if (!s.logado) { this.tela = 'login'; return; }
+      await this.carregar();
+      window.addEventListener('hashchange', () => this.rota());
+      this.$watch('periodo', () => this.$nextTick(() => this.desenhar()));
+    },
+    async entrar() {
+      this.erro = ''; this.carregando = true;
+      try {
+        await api('/api/condominio/auth', { acao: 'entrar', papel: 'morador', senha: this.senha, lembrar: this.lembrar });
+        this.senha = '';
+        await this.carregar();
+        window.addEventListener('hashchange', () => this.rota());
+      } catch (e) { this.erro = e.message; }
+      this.carregando = false;
+    },
+    async sair() { await api('/api/condominio/auth', { acao: 'sair', papel: 'morador' }); location.reload(); },
+    async carregar() {
+      try { this.d = await api('/api/condominio/dados'); }
+      catch (e) { if (e.status === 401) { this.tela = 'login'; return; } alert(e.message); return; }
+      this.rota();
+    },
+    async rota() {
+      const [v, arg] = location.hash.slice(1).split('/');
+      if (v === 'centro') { this.centroAtual = decodeURIComponent(arg || ''); this.tela = 'centro'; }
+      else if (v === 'gasto') {
+        this.gasto = null; this.tela = 'gasto';
+        try { this.gasto = await api('/api/condominio/dados?gasto=' + Number(arg)); } catch (e) { alert(e.message); location.hash = ''; }
+      } else { this.tela = 'painel'; this.$nextTick(() => this.desenhar()); }
+      scrollTo(0, 0);
+    },
+    get mesesPeriodo() { return this.periodo === 'ano' ? this.d.meses : this.d.meses.filter((m) => m.mes === this.periodo); },
+    get gastosPeriodo() { return this.periodo === 'ano' ? this.d.gastos : this.d.gastos.filter((g) => g.mes === this.periodo); },
+    get resumo() {
+      const ms = this.mesesPeriodo;
+      const ultimo = ms[ms.length - 1] || { mes: this.d.fechadoAte, taxasPagas: 0, taxasValor: 0, saldoFinal: 0 };
+      const soma = (k) => ms.reduce((s, m) => s + m[k], 0);
+      const rot = this.periodo === 'ano' ? `${nomeMes(ms[0].mes).slice(0, 3).toLowerCase()}–${nomeMes(ultimo.mes).slice(0, 3).toLowerCase()}` : mesLongo(ultimo.mes);
+      return { ultimo, saldo: ultimo.saldoFinal, arrecadado: soma('arrecadado'), gasto: soma('gasto'), outros: soma('outros'), rotulo: rot };
+    },
+    get centros() {
+      const tot = {};
+      for (const g of this.gastosPeriodo) tot[g.centro] = (tot[g.centro] || 0) + g.valor;
+      const lista = Object.entries(tot).map(([nome, total]) => ({ nome, total })).sort((a, b) => b.total - a.total);
+      const max = lista[0]?.total || 1;
+      return lista.map((c) => ({ ...c, pct: Math.max(2, Math.round((c.total / max) * 100)) }));
+    },
+    get centroInfo() {
+      const lista = this.d.gastos.filter((g) => g.centro === this.centroAtual);
+      const total = lista.reduce((s, g) => s + g.valor, 0);
+      const meses = new Set(lista.map((g) => g.mes)).size;
+      return { lista, total, meses, media: this.d.meses.length ? Math.round(total / this.d.meses.length) : 0 };
+    },
+    desenhar() {
+      if (!this.canvasGrafico || !this.canvasGrafico.isConnected || this.periodo !== 'ano' || !this.d.meses.length) return;
+      window.__grafico?.destroy();
+      window.__grafico = new Chart(Alpine.raw(this.canvasGrafico), {
+        type: 'bar',
+        data: { labels: this.d.meses.map((m) => nomeMes(m.mes).slice(0, 3)), datasets: [{ data: this.d.meses.map((m) => m.gasto / 100), backgroundColor: '#4338ca', borderRadius: 6 }] },
+        options: { maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => brl(c.raw * 100) } } },
+          scales: { y: { ticks: { callback: (v) => 'R$ ' + v.toLocaleString('pt-BR') }, grid: { color: '#eef2ff' } }, x: { grid: { display: false } } } },
+      });
+    },
+  };
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,18 @@
+{
+  "id": "/condominio/monte-gargano/",
+  "name": "Condomínio Monte Gargano",
+  "short_name": "Monte Gargano",
+  "description": "Prestação de contas do Monte Gargano Residence.",
+  "lang": "pt-BR",
+  "start_url": "/condominio/monte-gargano/",
+  "scope": "/condominio/monte-gargano/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#4338ca",
+  "theme_color": "#4338ca",
+  "icons": [
+    { "src": "/condominio/monte-gargano/icones/icone-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/condominio/monte-gargano/icones/icone-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/condominio/monte-gargano/icones/icone-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

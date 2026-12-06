@@ -1,0 +1,18 @@
+{
+  "id": "/condominio/monte-gargano/admin/",
+  "name": "Admin - Monte Gargano",
+  "short_name": "Admin Gargano",
+  "description": "Área do síndico do Monte Gargano Residence.",
+  "lang": "pt-BR",
+  "start_url": "/condominio/monte-gargano/admin/",
+  "scope": "/condominio/monte-gargano/admin/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#312e81",
+  "theme_color": "#312e81",
+  "icons": [
+    { "src": "/condominio/monte-gargano/icones/admin-icone-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/condominio/monte-gargano/icones/admin-icone-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/condominio/monte-gargano/icones/admin-icone-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
