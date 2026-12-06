@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#312e81">
+  <title>Admin - Monte Gargano</title>
+  <link rel="manifest" href="/condominio/monte-gargano/admin/manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="32x32" href="/condominio/monte-gargano/icones/favicon-32.png">
+  <link rel="apple-touch-icon" href="/condominio/monte-gargano/icones/admin-apple-touch-icon.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Admin Gargano">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>tailwind.config = { theme: { extend: { fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] } } } };</script>
+  <script src="/condominio/monte-gargano/comum.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.3/dist/cdn.min.js"></script>
+  <style>
+    [x-cloak] { display: none !important; }
+    body { -webkit-tap-highlight-color: transparent; background: #f5f5fb; color: #1e1b4b; }
+    .card { background: #fff; border-radius: 16px; box-shadow: 0 1px 3px rgba(30,27,75,.08); }
+    .num { font-variant-numeric: tabular-nums; }
+    input, select, textarea { font-size: 16px; }
+    .campo { width: 100%; border: 1px solid #c7d2fe; background: #fff; border-radius: 12px; padding: 10px 12px; outline: none; }
+    .campo:focus { box-shadow: 0 0 0 3px rgba(99,102,241,.2); }
+    .pt-safe { padding-top: env(safe-area-inset-top); }
+    .pb-safe { padding-bottom: max(env(safe-area-inset-bottom), .5rem); }
+  </style>
+</head>
+<body class="font-sans min-h-screen" x-data="admin()" x-init="iniciar()">
+<div x-cloak class="max-w-md mx-auto pt-safe pb-28">
+
+  <template x-if="tela === 'login'">
+    <form class="px-6 pt-20 flex flex-col gap-4" @submit.prevent="entrar()">
+      <img src="/condominio/monte-gargano/icones/admin-icone-192.png" alt="" class="w-16 h-16 rounded-2xl">
+      <div><p class="text-sm text-slate-500">Monte Gargano Residence</p><h1 class="text-2xl font-bold">Admin</h1></div>
+      <label class="flex flex-col gap-1 text-sm font-medium">Senha do síndico
+        <input type="password" x-model="senha" autocomplete="current-password" required class="campo py-3">
+      </label>
+      <label class="flex items-center gap-2 text-sm"><input type="checkbox" x-model="lembrar" class="w-5 h-5 accent-indigo-600"> Manter conectado</label>
+      <p class="text-sm text-red-600" x-show="erro" x-text="erro"></p>
+      <button class="bg-indigo-700 text-white font-semibold rounded-xl py-3 disabled:opacity-60" :disabled="ocupado">Entrar</button>
+    </form>
+  </template>
+
+  <template x-if="tela !== 'login' && s">
+    <div class="px-4 py-5 flex flex-col gap-4">
+      <div class="flex justify-between items-center gap-3">
+        <div><p class="text-sm text-slate-500">Admin · Monte Gargano</p><h1 class="text-2xl font-bold" x-text="{inicio:'Início', enviar:'Enviar comprovante', extrato:'Extrato', mais:'Mais'}[tela]"></h1></div>
+        <select class="campo !w-auto text-sm" x-model="mes" @change="carregar()">
+          <template x-for="m in [...s.meses].reverse()" :key="m.mes"><option :value="m.mes" x-text="mesTitulo(m.mes) + (m.fechado ? ' ✓' : '')" :selected="m.mes === mes"></option></template>
+        </select>
+      </div>
+      <div x-show="!s.google" class="bg-amber-50 text-amber-800 text-sm rounded-xl p-3">Google Drive ainda não conectado: envios e importação ficam bloqueados. Veja LEIAME-condominio.md.</div>
+      <div x-show="msg" x-text="msg" class="bg-indigo-50 text-indigo-800 text-sm rounded-xl p-3"></div>
+
+      <!-- INÍCIO -->
+      <div x-show="tela === 'inicio'" class="flex flex-col gap-4">
+        <div class="card p-5 flex flex-col gap-3 text-sm">
+          <h2 class="font-semibold text-base" x-text="mesTitulo(s.mes)"></h2>
+          <div class="flex justify-between"><span>Recebimentos</span><span class="font-semibold" x-text="s.recebimentos.pagos + ' de ' + s.totalAptos"></span></div>
+          <div class="flex justify-between"><span>Pagamentos com comprovante</span><span class="font-semibold" x-text="s.pagamentos.comComprovante + ' de ' + s.pagamentos.total"></span></div>
+          <div class="flex justify-between"><span>Extrato do mês</span><span class="font-semibold" :class="s.extrato.enviado ? '' : 'text-orange-700'" x-text="s.extrato.enviado ? 'Enviado' : 'Pendente'"></span></div>
+          <div class="flex justify-between"><span>Saldo bate com o banco</span><span class="font-semibold" :class="s.extrato.bate === false ? 'text-red-600' : ''" x-text="s.extrato.bate == null ? '—' : (s.extrato.bate ? 'Sim' : 'Não')"></span></div>
+          <div class="flex justify-between"><span>Comprovantes do mês</span><span class="font-semibold" x-text="s.fechado ? 'Fechados' : 'Abertos'"></span></div>
+          <div class="flex justify-between border-t border-indigo-50 pt-3"><span>Último mês fechado</span><span class="font-semibold text-indigo-700" x-text="mesTitulo(s.ultimoFechado)"></span></div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <button @click="novo('Saída')" class="card p-4 text-left flex flex-col gap-1"><span class="font-semibold">Enviar comprovante</span><span class="text-xs text-slate-500">Nota, Pix ou recibo</span></button>
+          <button @click="novo('Entrada')" class="card p-4 text-left flex flex-col gap-1"><span class="font-semibold">Registrar recebimento</span><span class="text-xs text-slate-500">Pix de um apartamento</span></button>
+          <button @click="ir('extrato')" class="card p-4 text-left flex flex-col gap-1"><span class="font-semibold">Subir extrato</span><span class="text-xs text-slate-500">Print ou PDF do banco</span></button>
+          <a href="/condominio/monte-gargano/" class="card p-4 flex flex-col gap-1"><span class="font-semibold">Ver como condômino</span><span class="text-xs text-slate-500">Só meses fechados</span></a>
+        </div>
+        <div class="card p-5 flex flex-col gap-2 text-sm">
+          <h2 class="font-semibold text-base">Pendências</h2>
+          <template x-for="p in s.pendencias"><span x-text="p"></span></template>
+          <span x-show="!s.pendencias.length" class="text-slate-500">Nada pendente neste mês.</span>
+        </div>
+        <div class="card p-5 flex flex-col gap-2 text-sm">
+          <h2 class="font-semibold text-base">Lançamentos do mês</h2>
+          <template x-for="l in s.lancamentos" :key="l.id">
+            <div class="flex justify-between gap-2 py-1 border-b border-indigo-50 last:border-0">
+              <div class="min-w-0"><p class="truncate" x-text="dm(l.data) + ' · ' + l.descricao"></p>
+                <p class="text-xs text-slate-500"><span x-text="l.centro + (l.analitico ? '' : ' · fora das análises')"></span>
+                  <template x-for="(u, i) in l.drive"><a :href="u" target="_blank" rel="noopener" class="text-indigo-700 ml-2" x-text="'arquivo ' + (i + 1)"></a></template>
+                  <span x-show="!l.drive.length && l.tipo === 'Saída'" class="text-orange-700 ml-2">sem comprovante</span></p></div>
+              <div class="text-right shrink-0"><p class="font-semibold num" :class="l.valor < 0 ? '' : 'text-indigo-700'" x-text="brl(l.valor)"></p>
+                <button class="text-xs text-slate-500 underline" @click="editar(l)">editar</button></div>
+            </div>
+          </template>
+          <span x-show="!s.lancamentos.length" class="text-slate-500">Nenhum lançamento.</span>
+        </div>
+      </div>
+
+      <!-- ENVIAR -->
+      <form x-show="tela === 'enviar'" class="flex flex-col gap-4" @submit.prevent="enviar()">
+        <div class="grid grid-cols-2 gap-1 p-1 bg-indigo-100 rounded-xl">
+          <button type="button" @click="f.tipo = 'Saída'" :class="f.tipo === 'Saída' ? 'bg-white shadow' : ''" class="py-2 rounded-lg text-sm font-semibold">Pagamento</button>
+          <button type="button" @click="f.tipo = 'Entrada'" :class="f.tipo === 'Entrada' ? 'bg-white shadow' : ''" class="py-2 rounded-lg text-sm font-semibold">Recebimento</button>
+        </div>
+        <label class="card p-5 flex flex-col items-center gap-2 border-2 border-dashed border-indigo-200 text-center cursor-pointer">
+          <span class="font-semibold text-indigo-700">Tirar foto ou escolher arquivos</span>
+          <span class="text-xs text-slate-500">Foto, print ou PDF · pode escolher vários</span>
+          <input type="file" accept="image/*,application/pdf" multiple class="hidden" @change="escolher($event)">
+        </label>
+        <template x-for="(a, i) in f.arquivos" :key="i">
+          <div class="flex justify-between text-sm"><span class="truncate" x-text="a.nome"></span><button type="button" class="text-red-600" @click="f.arquivos.splice(i, 1)">remover</button></div>
+        </template>
+        <div class="grid grid-cols-2 gap-3">
+          <label class="flex flex-col gap-1 text-sm">Valor (R$)<input class="campo num" inputmode="decimal" x-model="f.valor" placeholder="0,00" required></label>
+          <label class="flex flex-col gap-1 text-sm">Data<input class="campo" type="date" x-model="f.data" required></label>
+        </div>
+        <template x-if="f.tipo === 'Saída'">
+          <div class="flex flex-col gap-3">
+            <label class="flex flex-col gap-1 text-sm">Centro de custo
+              <select class="campo" x-model="f.centro"><template x-for="c in [...s.centros, 'Tarifas']"><option :value="c" x-text="c === 'Tarifas' ? 'Tarifa bancária (fora das análises)' : rotuloCentro(c)"></option></template></select>
+            </label>
+            <label class="flex flex-col gap-1 text-sm">Descrição<input class="campo" x-model="f.descricao" placeholder="Ex.: Produto de limpeza" required></label>
+            <label class="flex items-center gap-2 text-sm"><input type="checkbox" x-model="f.semComprovante" class="w-5 h-5 accent-indigo-600"> Lançar sem comprovante (anexo depois)</label>
+          </div>
+        </template>
+        <template x-if="f.tipo === 'Entrada'">
+          <div class="flex flex-col gap-3">
+            <label class="flex flex-col gap-1 text-sm">Apartamento (vazio = crédito avulso)
+              <input class="campo" inputmode="numeric" x-model="f.apto" list="aptos" placeholder="Ex.: 101">
+              <datalist id="aptos"><template x-for="a in s.aptos"><option :value="a"></option></template></datalist>
+            </label>
+            <label class="flex flex-col gap-1 text-sm">Descrição (opcional)<input class="campo" x-model="f.descricao" placeholder="Ap 101 - taxa do mês"></label>
+          </div>
+        </template>
+        <p class="text-xs text-slate-500" x-text="'Vai para: Comprovantes / ' + (f.data || '').slice(0,4) + ' / ' + pastaMes(f.data) + ' / ' + (f.tipo === 'Entrada' ? '01_Recebimentos' : '02_Pagamentos') + ' e uma linha na planilha.'"></p>
+        <button class="bg-indigo-700 text-white font-semibold rounded-xl py-3 disabled:opacity-60" :disabled="ocupado || !s.google" x-text="ocupado ? 'Enviando…' : 'Salvar no Drive e na planilha'"></button>
+      </form>
+
+      <!-- EXTRATO -->
+      <div x-show="tela === 'extrato'" class="flex flex-col gap-4">
+        <form class="card p-5 flex flex-col gap-3" @submit.prevent="salvarExtrato()">
+          <h2 class="font-semibold" x-text="'Extrato de ' + mesLongo(s.mes)"></h2>
+          <a x-show="s.extrato.link" :href="s.extrato.link" target="_blank" rel="noopener" class="text-sm text-indigo-700">Ver extrato enviado</a>
+          <label class="flex flex-col gap-1 text-sm">Arquivo (print ou PDF)<input type="file" accept="image/*,application/pdf" class="text-sm" @change="ext.arquivo = $event.target.files[0] || null"></label>
+          <div class="grid grid-cols-2 gap-3">
+            <label class="flex flex-col gap-1 text-sm">Saldo inicial<input class="campo num" inputmode="decimal" x-model="ext.saldoInicial" :placeholder="(s.extrato.saldoAnterior/100).toFixed(2).replace('.', ',')"></label>
+            <label class="flex flex-col gap-1 text-sm">Saldo final<input class="campo num" inputmode="decimal" x-model="ext.saldoFinal"></label>
+          </div>
+          <div class="text-sm flex justify-between" x-show="s.extrato.saldoCalculado != null"><span>Saldo pelos lançamentos</span><span class="font-semibold num" x-text="brl(s.extrato.saldoCalculado)"></span></div>
+          <div class="text-sm flex justify-between" x-show="s.extrato.bate != null"><span>Bate com o banco?</span><span class="font-semibold" :class="s.extrato.bate ? 'text-indigo-700' : 'text-red-600'" x-text="s.extrato.bate ? 'Sim' : 'Não, diferença de ' + brl(s.extrato.saldoFinal - s.extrato.saldoCalculado)"></span></div>
+          <button class="bg-indigo-700 text-white font-semibold rounded-xl py-3 disabled:opacity-60" :disabled="ocupado">Salvar extrato</button>
+        </form>
+        <div class="card p-5 flex flex-col gap-2 text-sm">
+          <h2 class="font-semibold text-base">Conferir com o extrato</h2>
+          <p class="text-xs text-slate-500">Marque cada linha que aparece no extrato do banco.</p>
+          <template x-for="l in s.lancamentos" :key="l.id">
+            <label class="flex items-center gap-3 py-1">
+              <input type="checkbox" class="w-5 h-5 accent-indigo-600" :checked="l.conferido" @change="conferir(l, $event.target.checked)">
+              <span class="flex-1 truncate" x-text="dm(l.data) + ' · ' + l.descricao"></span>
+              <span class="num font-semibold" x-text="brl(l.valor)"></span>
+              <span x-show="l.tipo === 'Saída' && !l.drive.length" class="text-orange-700 text-xs">sem comp.</span>
+            </label>
+          </template>
+        </div>
+        <label class="card p-5 flex items-center gap-3 font-semibold">
+          <input type="checkbox" class="w-6 h-6 accent-indigo-600" :checked="s.fechado" @change="fechar($event.target.checked)">
+          <span x-text="'Fechar comprovantes de ' + mesLongo(s.mes)"></span>
+        </label>
+        <p class="text-xs text-slate-500 -mt-2 px-1">Mês fechado aparece para os moradores. Dá para desmarcar depois.</p>
+      </div>
+
+      <!-- MAIS -->
+      <div x-show="tela === 'mais'" class="flex flex-col gap-4">
+        <div class="card p-5 flex flex-col gap-3 text-sm">
+          <h2 class="font-semibold text-base">Importar planilha</h2>
+          <p class="text-slate-500">Lê a aba Lançamentos da planilha do ano e atualiza o app. Pode repetir: linhas já importadas são atualizadas, não duplicadas.</p>
+          <div class="flex gap-2"><input class="campo" inputmode="numeric" x-model="anoImport"><button class="bg-indigo-700 text-white font-semibold rounded-xl px-4 disabled:opacity-60" :disabled="ocupado || !s.google" @click="importar()">Importar</button></div>
+          <pre x-show="resImport" class="text-xs bg-indigo-50 rounded-xl p-3 whitespace-pre-wrap" x-text="resImport"></pre>
+        </div>
+        <div class="card p-5 flex flex-col gap-3 text-sm">
+          <h2 class="font-semibold text-base">Saldo inicial do ano</h2>
+          <p class="text-slate-500">Usado no saldo em caixa. A importação tenta ler da aba Resumo mensal.</p>
+          <div class="flex gap-2"><input class="campo w-24" inputmode="numeric" x-model="anoImport"><input class="campo num" inputmode="decimal" x-model="saldoAno" placeholder="0,00"><button class="bg-indigo-700 text-white font-semibold rounded-xl px-4" @click="salvarSaldoAno()">Salvar</button></div>
+        </div>
+        <a class="card p-5 text-sm font-semibold text-indigo-700" href="https://drive.google.com/drive/folders/1uLfNvyVw3OXTUBaqmRSD3ciVSVfi3EQ7" target="_blank" rel="noopener">Abrir pasta no Drive</a>
+        <button class="text-sm text-slate-500 underline" @click="sair()">Sair</button>
+      </div>
+
+      <!-- Editar lançamento -->
+      <div x-show="ed" class="fixed inset-0 bg-black/40 z-20 flex items-end" @click.self="ed = null">
+        <template x-if="ed">
+          <div class="bg-white w-full max-w-md mx-auto rounded-t-2xl p-5 flex flex-col gap-3 pb-safe">
+            <h3 class="font-semibold" x-text="ed.descricao"></h3>
+            <label class="flex flex-col gap-1 text-sm">Centro
+              <select class="campo" x-model="ed.centro"><template x-for="c in [...s.centros, 'Taxa', 'Tarifas', 'Avulso', 'Estorno']"><option :value="c" x-text="c" :selected="c === ed.centro"></option></template></select></label>
+            <label class="flex items-center gap-2 text-sm"><input type="checkbox" x-model="ed.analitico" class="w-5 h-5 accent-indigo-600"> Entra nas análises dos moradores</label>
+            <label class="flex flex-col gap-1 text-sm">Anexar comprovante<input type="file" accept="image/*,application/pdf" multiple class="text-sm" @change="ed.arquivos = [...$event.target.files]"></label>
+            <button class="bg-indigo-700 text-white font-semibold rounded-xl py-3 disabled:opacity-60" :disabled="ocupado" @click="salvarEdicao()">Salvar</button>
+            <button class="text-sm text-red-600" @click="excluir()">Excluir lançamento (limpa a linha da planilha)</button>
+          </div>
+        </template>
+      </div>
+    </div>
+  </template>
+
+  <nav x-show="tela !== 'login' && s" class="fixed bottom-0 inset-x-0 bg-white border-t border-indigo-100 pb-safe">
+    <div class="max-w-md mx-auto grid grid-cols-4 text-xs font-semibold">
+      <template x-for="[k, n] in [['inicio','Início'],['enviar','Enviar'],['extrato','Extrato'],['mais','Mais']]">
+        <button @click="k === 'enviar' ? novo('Saída') : ir(k)" class="py-3" :class="tela === k ? 'text-indigo-700' : 'text-slate-500'" x-text="n"></button>
+      </template>
+    </div>
+  </nav>
+</div>
+
+<script>
+function admin() {
+  const hoje = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  const reais = (v) => Number(String(v).replace(/\./g, '').replace(',', '.'));
+  return {
+    ...Comum,
+    tela: 'carregando', senha: '', lembrar: true, erro: '', ocupado: false, msg: '',
+    s: null, mes: '', f: {}, ext: {}, ed: null, anoImport: String(new Date().getFullYear()), resImport: '', saldoAno: '',
+
+    async iniciar() {
+      registrarSW('/condominio/monte-gargano/admin/');
+      const r = await api('/api/condominio/auth?papel=admin');
+      if (!r.logado) { this.tela = 'login'; return; }
+      await this.carregar(); this.ir('inicio');
+    },
+    async entrar() {
+      this.erro = ''; this.ocupado = true;
+      try {
+        await api('/api/condominio/auth', { acao: 'entrar', papel: 'admin', senha: this.senha, lembrar: this.lembrar });
+        this.senha = ''; await this.carregar(); this.ir('inicio');
+      } catch (e) { this.erro = e.message; }
+      this.ocupado = false;
+    },
+    async sair() { await api('/api/condominio/auth', { acao: 'sair', papel: 'admin' }); location.reload(); },
+    async carregar() {
+      try { this.s = await api('/api/condominio/admin' + (this.mes ? '?mes=' + this.mes : '')); this.mes = this.s.mes; }
+      catch (e) { if (e.status === 401) { this.tela = 'login'; return; } alert(e.message); }
+      this.ext = { arquivo: null, saldoInicial: this.fmt(this.s.extrato.saldoInicial), saldoFinal: this.fmt(this.s.extrato.saldoFinal) };
+    },
+    fmt: (c) => (c == null ? '' : (c / 100).toFixed(2).replace('.', ',')),
+    ir(t) { this.tela = t; this.msg = ''; scrollTo(0, 0); },
+    pastaMes(d) { return d ? `${d.slice(5, 7)}_${nomeMes(d.slice(0, 7))}` : ''; },
+    novo(tipo) {
+      this.f = { tipo, valor: '', data: hoje(), centro: 'Limpeza', descricao: '', apto: '', arquivos: [], semComprovante: false };
+      this.ir('enviar');
+    },
+    async escolher(ev) {
+      try { for (const a of ev.target.files) this.f.arquivos.push(await prepararArquivo(a)); }
+      catch (e) { alert(e.message); }
+      ev.target.value = '';
+    },
+    async enviar() {
+      this.ocupado = true; this.msg = '';
+      try {
+        const r = await api('/api/condominio/admin', { acao: 'lancar', ...this.f, valor: reais(this.f.valor) });
+        const aviso = `Salvo! Linha ${r.linha ?? '?'} da planilha` + (r.arquivos.length ? `, ${r.arquivos.length} arquivo(s) no Drive.` : '.');
+        const tipo = this.f.tipo;
+        this.mes = this.f.data.slice(0, 7); await this.carregar(); this.novo(tipo);
+        this.msg = aviso;
+      } catch (e) { alert(e.message); }
+      this.ocupado = false;
+    },
+    async salvarExtrato() {
+      this.ocupado = true;
+      try {
+        const arquivo = this.ext.arquivo ? await prepararArquivo(this.ext.arquivo) : null;
+        await api('/api/condominio/admin', { acao: 'extrato', mes: this.mes, saldoInicial: this.ext.saldoInicial === '' ? null : reais(this.ext.saldoInicial), saldoFinal: this.ext.saldoFinal === '' ? null : reais(this.ext.saldoFinal), arquivo });
+        await this.carregar(); this.msg = 'Extrato salvo.';
+      } catch (e) { alert(e.message); }
+      this.ocupado = false;
+    },
+    async conferir(l, v) { try { await api('/api/condominio/admin', { acao: 'conferir', id: l.id, conferido: v }); l.conferido = v; } catch (e) { alert(e.message); } },
+    async fechar(v) {
+      try { await api('/api/condominio/admin', { acao: 'fechar', mes: this.mes, fechado: v }); await this.carregar(); this.msg = v ? 'Mês fechado: já aparece para os moradores.' : 'Mês reaberto: saiu do painel dos moradores.'; }
+      catch (e) { alert(e.message); }
+    },
+    editar(l) { this.ed = { ...l, arquivos: [] }; },
+    async salvarEdicao() {
+      this.ocupado = true;
+      try {
+        await api('/api/condominio/admin', { acao: 'editar', id: this.ed.id, centro: this.ed.centro, analitico: this.ed.analitico });
+        if (this.ed.arquivos.length) {
+          const arquivos = []; for (const a of this.ed.arquivos) arquivos.push(await prepararArquivo(a));
+          await api('/api/condominio/admin', { acao: 'anexar', id: this.ed.id, arquivos });
+        }
+        this.ed = null; await this.carregar();
+      } catch (e) { alert(e.message); }
+      this.ocupado = false;
+    },
+    async excluir() {
+      if (!confirm('Excluir este lançamento? A linha da planilha fica em branco. Os arquivos continuam no Drive.')) return;
+      try { const r = await api('/api/condominio/admin', { acao: 'excluir', id: this.ed.id }); if (r.avisos?.length) alert(r.avisos.join('\n')); this.ed = null; await this.carregar(); }
+      catch (e) { alert(e.message); }
+    },
+    async importar() {
+      this.ocupado = true; this.resImport = 'Importando…';
+      try {
+        const r = await api('/api/condominio/admin', { acao: 'importar', ano: Number(this.anoImport) });
+        this.resImport = `${r.importados} lançamentos importados, ${r.ignorados} linhas ignoradas.\nSaldo inicial: ${r.saldoInicial == null ? 'não encontrado (preencha abaixo)' : brl(r.saldoInicial)}\n` + r.meses.map((m) => `${m.mes}: ${m.n}`).join('\n');
+        await this.carregar();
+      } catch (e) { this.resImport = e.message; }
+      this.ocupado = false;
+    },
+    async salvarSaldoAno() {
+      try { await api('/api/condominio/admin', { acao: 'saldoInicialAno', ano: Number(this.anoImport), valor: reais(this.saldoAno) }); this.msg = 'Saldo inicial salvo.'; await this.carregar(); }
+      catch (e) { alert(e.message); }
+    },
+  };
+}
+</script>
+</body>
+</html>

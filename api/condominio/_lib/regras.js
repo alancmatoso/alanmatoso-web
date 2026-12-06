@@ -1,0 +1,108 @@
+// Regras de negócio do condomínio: classificação, conversão da planilha e números do painel.
+import { sql } from './db.js';
+
+export const TOTAL_APTOS = 8;
+export const DRIVE_PASTA_URL = 'https://drive.google.com/drive/folders/1uLfNvyVw3OXTUBaqmRSD3ciVSVfi3EQ7';
+export const CENTROS_SAIDA = ['Limpeza', 'Manutenção', 'Melhorias', 'Energia', 'Água', 'Outros'];
+
+const semAcento = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+
+/**
+ * Centro de custo e se o lançamento entra nas análises dos moradores.
+ * Tarifas bancárias, créditos avulsos e estornos/duplicados ficam fora das análises, mas entram no saldo.
+ */
+export function classificar({ tipo, categoria, descricao, apto }) {
+  const t = semAcento(`${categoria} ${descricao}`);
+  if (/estorno|duplicad|devolu|cancelad/.test(t)) return { centro: 'Estorno', analitico: false };
+  if (/tarifa|taxa banc|pacote de serv|cesta de serv|\biof\b|manutencao de conta/.test(t)) return { centro: 'Tarifas', analitico: false };
+  if (tipo === 'Entrada') {
+    if (apto || /taxa|condomin|mensalidade/.test(t)) return { centro: 'Taxa', analitico: true };
+    return { centro: 'Avulso', analitico: false };
+  }
+  if (/limp/.test(t)) return { centro: 'Limpeza', analitico: true };
+  if (/energisa|energia|\bluz\b/.test(t)) return { centro: 'Energia', analitico: true };
+  if (/cagepa|\bagua\b/.test(t)) return { centro: 'Água', analitico: true };
+  if (/melhori|obra|piso|reforma|pintura/.test(t)) return { centro: 'Melhorias', analitico: true };
+  if (/manuten|conserto|reparo|eletricista|encanador/.test(t)) return { centro: 'Manutenção', analitico: true };
+  return { centro: 'Outros', analitico: true };
+}
+
+export function aptoDe(texto) {
+  const m = /\bap(?:to|artamento)?\.?\s*(\d{2,4})\b/i.exec(String(texto || ''));
+  return m ? m[1] : null;
+}
+
+/** "R$ -1.234,56", "-1234.56" ou número → centavos */
+export function centavos(v) {
+  if (typeof v === 'number') return Math.round(v * 100);
+  let s = String(v || '').replace(/[R$\s]/g, '');
+  if (!s) return NaN;
+  const neg = /^-|^\(.*\)$|-$/.test(s);
+  s = s.replace(/[-()]/g, '');
+  if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.');
+  const n = Math.round(Number(s) * 100);
+  return neg ? -n : n;
+}
+
+/** "dd/mm/aaaa" ou número de série do Sheets → "aaaa-mm-dd" */
+export function dataISO(v) {
+  if (typeof v === 'number') {
+    const d = new Date(Date.UTC(1899, 11, 30) + v * 86400000);
+    return d.toISOString().slice(0, 10);
+  }
+  const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(String(v || '').trim());
+  if (m) return `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+  if (/^\d{4}-\d{2}-\d{2}/.test(String(v))) return String(v).slice(0, 10);
+  return null;
+}
+
+export const dataBR = (iso) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
+
+/** Extrai o id do Drive de =HYPERLINK("https://drive.google.com/file/d/ID/view";"Ver") e variações. */
+export function idDrive(celula) {
+  const s = String(celula || '');
+  const m = /\/d\/([A-Za-z0-9_-]{20,})/.exec(s) || /[?&]id=([A-Za-z0-9_-]{20,})/.exec(s);
+  return m ? m[1] : null;
+}
+
+/** Converte uma linha da aba Lançamentos (A..G) em lançamento. Devolve null se não for lançamento. */
+export function linhaParaLancamento(linha, numero, ano) {
+  const [a, b, c, d, e, f, gcol] = linha;
+  const data = dataISO(a);
+  const valor = centavos(f);
+  if (!data || !Number.isFinite(valor) || valor === 0) return null;
+  const tipoTxt = semAcento(c);
+  const tipo = tipoTxt.startsWith('entr') ? 'Entrada' : tipoTxt.startsWith('sa') ? 'Saída' : (valor > 0 ? 'Entrada' : 'Saída');
+  const mes = /^\d{4}-\d{2}$/.test(String(b || '').trim()) ? String(b).trim() : data.slice(0, 7);
+  const categoria = String(d || '').trim();
+  const descricao = String(e || '').trim();
+  const apto = tipo === 'Entrada' ? aptoDe(`${descricao} ${categoria} ${gcol || ''}`) : null;
+  const id = idDrive(gcol);
+  return {
+    data, mes, tipo, categoria, descricao, apto,
+    valor: tipo === 'Saída' ? -Math.abs(valor) : Math.abs(valor),
+    ...classificar({ tipo, categoria, descricao, apto }),
+    drive_ids: id ? [id] : [],
+    ano_planilha: ano, linha_planilha: numero, origem: 'planilha',
+  };
+}
+
+export async function saldoInicialAno(ano) {
+  const [p] = await sql`select saldo_inicial from cond_planilhas where ano = ${ano}`;
+  return p?.saldo_inicial ?? 0;
+}
+
+/** Saldo no fim de um mês: o do extrato, se informado; senão saldo inicial do ano + lançamentos. */
+export async function saldoAte(mes) {
+  const [m] = await sql`select saldo_final from cond_meses where mes = ${mes}`;
+  if (m?.saldo_final != null) return m.saldo_final;
+  const ano = Number(mes.slice(0, 4));
+  const [{ soma }] = await sql`select coalesce(sum(valor),0)::int as soma from cond_lancamentos
+    where mes >= ${`${ano}-01`} and mes <= ${mes}`;
+  return (await saldoInicialAno(ano)) + soma;
+}
+
+export async function ultimoMesFechado() {
+  const [r] = await sql`select max(mes) as mes from cond_meses where fechado`;
+  return r?.mes || null;
+}
