@@ -89,7 +89,7 @@ async function lancar(b) {
     if (!descricao) throw erro(400, 'Escreva uma descrição.');
     centro = CENTROS_SAIDA.includes(b.centro) ? b.centro : null;
     if (b.centro === 'Tarifas') centro = 'Tarifas';
-    categoria = b.centro === 'Tarifas' ? 'Tarifa bancária' : (centro || classificar({ tipo, categoria: '', descricao }).centro);
+    categoria = b.centro === 'Tarifas' ? 'Tarifas bancárias' : centro === 'Água' ? 'Água e esgoto' : (centro || classificar({ tipo, categoria: '', descricao }).centro);
   }
   const cls = classificar({ tipo, categoria, descricao, apto });
   if (centro) { cls.centro = centro; cls.analitico = centro !== 'Tarifas'; }

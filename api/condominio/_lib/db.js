@@ -54,7 +54,7 @@ export function garantirSchema() {
         ip text not null,
         criado_em timestamptz not null default now()
       )`,
-      sql`insert into cond_planilhas (ano, sheet_id) values (2026, '10JF6-FmiGE02fK_MVMeJw5q1ugQFHR8CklIEwOjFip8')
+      sql`insert into cond_planilhas (ano, sheet_id, saldo_inicial) values (2026, '10JF6-FmiGE02fK_MVMeJw5q1ugQFHR8CklIEwOjFip8', 364)
           on conflict (ano) do nothing`,
     ]).catch((e) => { schemaPronto = null; throw e; });
   }

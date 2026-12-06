@@ -11,7 +11,19 @@ const semAcento = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, ''
  * Centro de custo e se o lançamento entra nas análises dos moradores.
  * Tarifas bancárias, créditos avulsos e estornos/duplicados ficam fora das análises, mas entram no saldo.
  */
+// Categorias exatas da coluna D da planilha (têm prioridade sobre as palavras-chave).
+const MAPA = {
+  'taxa condominial': ['Taxa', true], 'taxa condominial (agosto)': ['Taxa', true],
+  'taxa condominial + rateio portao': ['Taxa', true], 'rateio portao': ['Rateio', true], 'rendimentos': ['Rendimentos', true],
+  'servico de limpeza': ['Limpeza', true], 'material de limpeza': ['Limpeza', true], 'manutencao': ['Manutenção', true],
+  'melhorias': ['Melhorias', true], 'obra piso': ['Melhorias', true], 'energia': ['Energia', true], 'agua e esgoto': ['Água', true],
+  'tarifas bancarias': ['Tarifas', false], 'tarifa bancaria': ['Tarifas', false],
+  'credito avulso': ['Avulso', false], 'credito em duplicidade': ['Estorno', false],
+};
+
 export function classificar({ tipo, categoria, descricao, apto }) {
+  const m = MAPA[semAcento(categoria).trim()];
+  if (m) return { centro: m[0], analitico: m[1] };
   const t = semAcento(`${categoria} ${descricao}`);
   if (/estorno|duplicad|devolu|cancelad/.test(t)) return { centro: 'Estorno', analitico: false };
   if (/tarifa|taxa banc|pacote de serv|cesta de serv|\biof\b|manutencao de conta/.test(t)) return { centro: 'Tarifas', analitico: false };
