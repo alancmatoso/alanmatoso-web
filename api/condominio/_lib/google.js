@@ -33,7 +33,7 @@ async function accessToken() {
   const j = await r.json();
   if (!r.ok) {
     console.error('google token', j);
-    throw erro(502, 'O Google recusou o acesso. Gere um novo GOOGLE_REFRESH_TOKEN (veja LEIAME-condominio.md).');
+    throw erro(502, `O Google recusou o acesso (${j.error || r.status}${j.error_description ? ': ' + j.error_description : ''}). Confira GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET e GOOGLE_REFRESH_TOKEN.`);
   }
   token = { valor: j.access_token, expira: Date.now() + j.expires_in * 1000 };
   return token.valor;
