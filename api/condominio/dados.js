@@ -1,7 +1,20 @@
 // Dados dos moradores (somente leitura). Só meses FECHADOS pelo síndico aparecem.
 import { rota, sql, erro } from './_lib/http.js';
 import { saldoAte, saldoInicialAno, taxasDoMes, TOTAL_APTOS, DRIVE_PASTA_URL } from './_lib/regras.js';
-import { miniatura, original, linkDrive } from './_lib/google.js';
+import { miniatura, original, linkDrive, googleConfigurado } from './_lib/google.js';
+import { sincronizarExtratos } from './_lib/planilha.js';
+
+const buscadoEm = {}; // por ano: evita consultar o Drive a cada visita enquanto faltar algum extrato
+
+/** Meses fechados com extrato. Se faltar algum, procura no Drive (no máximo a cada 5 min). */
+async function mesesComExtrato(ano, meses) {
+  const ler = async () => new Set((await sql`select mes from cond_meses where extrato_id is not null and mes = any(${meses})`).map((r) => r.mes));
+  const achados = await ler();
+  if (achados.size === meses.length || !googleConfigurado() || Date.now() - (buscadoEm[ano] || 0) < 300000) return achados;
+  buscadoEm[ano] = Date.now();
+  try { await sincronizarExtratos(ano); } catch (e) { console.error('extratos', e); return achados; }
+  return ler();
+}
 
 async function mesesFechados() {
   return (await sql`select mes from cond_meses where fechado order by mes`).map((r) => r.mes);
@@ -23,7 +36,7 @@ async function painel(req, res) {
   // Uma taxa pode ter sido paga no mês vizinho, até na virada do ano.
   const taxas = await sql`select mes, tipo, categoria, centro, descricao, valor, apto from cond_lancamentos
     where centro = 'Taxa' and mes >= ${`${ano - 1}-12`} and mes <= ${`${ano + 1}-01`}`;
-  const comExtrato = new Set((await sql`select mes from cond_meses where fechado and extrato_id is not null and mes = any(${doAno})`).map((r) => r.mes));
+  const comExtrato = await mesesComExtrato(ano, doAno);
 
   const meses = [];
   for (const mes of doAno) {
