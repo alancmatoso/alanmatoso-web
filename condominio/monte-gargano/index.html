@@ -125,10 +125,15 @@
               <p class="text-sm text-slate-500" x-show="!mesesPeriodo.some((m) => m.extrato)">Extrato ainda não disponível.</p>
             </div>
             <div class="card p-5 flex flex-col gap-3">
-              <h2 class="font-semibold">Últimos gastos</h2>
-              <template x-for="g in gastosPeriodo.slice(0, 8)" :key="g.id">
+              <div class="flex justify-between gap-3 items-baseline">
+                <h2 class="font-semibold" x-text="periodo !== 'ano' ? 'Gastos do mês' : (todosGastos ? 'Gastos do ano' : 'Últimos gastos')"></h2>
+                <span class="text-xs text-slate-500" x-text="gastosPeriodo.length + (gastosPeriodo.length === 1 ? ' gasto' : ' gastos')"></span>
+              </div>
+              <template x-for="g in gastosVisiveis" :key="g.id">
                 <a :href="'#gasto/' + g.id" class="flex justify-between gap-3 text-sm"><span class="truncate" x-text="dm(g.data) + ' · ' + g.descricao"></span><span class="font-semibold num shrink-0" x-text="brl(g.valor)"></span></a>
               </template>
+              <div class="flex justify-between text-sm font-semibold border-t border-indigo-100 pt-3" x-show="gastosVisiveis.length === gastosPeriodo.length"><span>Total</span><span class="num" x-text="brl(resumo.gasto)"></span></div>
+              <button x-show="gastosVisiveis.length < gastosPeriodo.length" @click="todosGastos = true" class="border border-indigo-200 text-indigo-700 rounded-xl py-2.5 text-sm font-semibold" x-text="'Ver todos os ' + gastosPeriodo.length + ' gastos'"></button>
             </div>
           </div>
         </template>
@@ -207,7 +212,7 @@ function morador() {
   return {
     ...Comum,
     tela: 'carregando', senha: '', lembrar: true, erro: '', carregando: false,
-    d: null, periodo: 'ano', centroAtual: '', gasto: null, canvasGrafico: null, cheia: null,
+    d: null, periodo: 'ano', centroAtual: '', gasto: null, canvasGrafico: null, cheia: null, todosGastos: false,
 
     async iniciar() {
       registrarSW('/condominio/monte-gargano/');
@@ -230,7 +235,7 @@ function morador() {
     },
     async sair() { await api('/api/condominio/auth', { acao: 'sair', papel: 'morador' }); location.reload(); },
     async mudarAno(ano) {
-      this.carregando = true; this.periodo = 'ano';
+      this.carregando = true; this.periodo = 'ano'; this.todosGastos = false;
       await this.carregar(ano);
       this.carregando = false;
     },
@@ -258,6 +263,8 @@ function morador() {
     },
     get mesesPeriodo() { return this.periodo === 'ano' ? this.d.meses : this.d.meses.filter((m) => m.mes === this.periodo); },
     get gastosPeriodo() { return this.periodo === 'ano' ? this.d.gastos : this.d.gastos.filter((g) => g.mes === this.periodo); },
+    /** No mês, todos os gastos; no ano, os 8 últimos até pedir todos. */
+    get gastosVisiveis() { return this.periodo === 'ano' && !this.todosGastos ? this.gastosPeriodo.slice(0, 8) : this.gastosPeriodo; },
     get resumo() {
       const ms = this.mesesPeriodo;
       const ultimo = ms[ms.length - 1] || { mes: this.d.fechadoAte, taxasPagas: 0, taxasValor: 0, saldoFinal: 0 };
