@@ -25,6 +25,14 @@ function arquivosDe(lista) {
 /** "Produto de limpeza (balde)" → "Produto_de_limpeza_balde" */
 const nomeArquivo = (s) => String(s).normalize('NFC').replace(/[\\/:*?"<>|()[\]{}#%&,;'`]+/g, ' ').trim().replace(/\s+/g, '_').slice(0, 80);
 
+/** Do primeiro ao último mês, sem pular os que ainda não têm lançamento. */
+function mesesSeguidos(lista) {
+  const [primeiro, ...resto] = [...lista].sort();
+  const seguidos = [resto.pop() || primeiro];
+  while (seguidos[0] > primeiro) seguidos.unshift(prevMes(seguidos[0]));
+  return seguidos;
+}
+
 async function status(req, res) {
   const mes = MES_RE.test(req.query.mes || '') ? req.query.mes : mesAtual();
   const lanc = await sql`select id, data::text as data, mes, tipo, categoria, centro, descricao, valor, apto, analitico, conferido,
@@ -68,7 +76,7 @@ async function status(req, res) {
     extrato: { enviado: !!m?.extrato_id, link: m?.extrato_id ? linkDrive(m.extrato_id) : null, saldoInicial, saldoFinal: m?.saldo_final ?? null, saldoCalculado, bate, saldoAnterior },
     fechado: !!m?.fechado, ultimoFechado: await ultimoMesFechado(),
     pendencias, lancamentos: lanc.map((l) => ({ ...l, drive: l.drive_ids.map(linkDrive) })),
-    meses: [...new Set([...comDados, ...meses.map((x) => x.mes), mesAtual()])].sort()
+    meses: mesesSeguidos([...comDados, ...meses.map((x) => x.mes), mesAtual()])
       .map((x) => ({ mes: x, fechado: !!meses.find((y) => y.mes === x)?.fechado })),
   });
 }
