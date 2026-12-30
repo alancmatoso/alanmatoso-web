@@ -100,7 +100,7 @@
           </div>
           <div class="flex justify-between items-center gap-3">
             <h1 class="text-xl lg:text-3xl font-bold" x-text="tela === 'enviar' ? (f.tipo === 'Entrada' ? 'Registrar recebimento' : 'Enviar comprovante') : {inicio:'Início', extrato:'Extrato', mais:'Mais opções'}[tela]"></h1>
-            <select class="mes" aria-label="Mês" x-model="mes" @change="carregar()">
+            <select class="mes" aria-label="Mês" x-model="mes" @change="trocarMes()">
               <template x-for="m in [...s.meses].reverse()" :key="m.mes"><option :value="m.mes" x-text="mesTitulo(m.mes) + (m.fechado ? ' ✓' : '')" :selected="m.mes === mes"></option></template>
             </select>
           </div>
@@ -183,6 +183,7 @@
         <div class="grid grid-cols-2 gap-3">
           <label class="flex flex-col gap-1 text-sm">Valor (R$)<input class="campo num" inputmode="decimal" x-model="f.valor" placeholder="0,00" required></label>
           <label class="flex flex-col gap-1 text-sm">Data<input class="campo" type="date" x-model="f.data" required></label>
+          <p class="col-span-2 text-xs text-slate-500" x-show="f.data">Entra em <span class="font-semibold" x-text="mesLongo(f.data)"></span>. Confira o dia do pagamento.</p>
         </div>
         <template x-if="f.tipo === 'Saída'">
           <div class="grid lg:grid-cols-2 gap-3">
@@ -339,8 +340,14 @@ function admin() {
     fmt: (c) => (c == null ? '' : (c / 100).toFixed(2).replace('.', ',')),
     ir(t) { this.tela = t; this.msg = ''; scrollTo(0, 0); },
     pastaMes(d) { return d ? `${d.slice(5, 7)}_${nomeMes(d.slice(0, 7))}` : ''; },
+    /** Hoje, se o mês escolhido é o atual; senão, dia 1 do mês escolhido (o lançamento entra no mês da data). */
+    dataPadrao() { return !this.mes || hoje().startsWith(this.mes) ? hoje() : this.mes + '-01'; },
+    async trocarMes() {
+      await this.carregar();
+      if (this.tela === 'enviar' && !this.f.data.startsWith(this.mes)) this.f.data = this.dataPadrao();
+    },
     novo(tipo) {
-      this.f = { tipo, valor: '', data: hoje(), centro: 'Limpeza', descricao: '', apto: '', arquivos: [], semComprovante: false };
+      this.f = { tipo, valor: '', data: this.dataPadrao(), centro: 'Limpeza', descricao: '', apto: '', arquivos: [], semComprovante: false };
       this.ir('enviar');
     },
     async escolher(ev) {
