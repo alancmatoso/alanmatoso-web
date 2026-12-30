@@ -2,7 +2,7 @@
 import { rota, sql, erro } from './_lib/http.js';
 import {
   pastaComprovantes, pastaFilha, nomesNaPasta, nomeLivre, subirArquivo, apagarArquivo, linkDrive, nomePastaMes,
-  acrescentarLinha, limparFaixa, escreverFaixa, googleConfigurado, PASTAS, MESES, ABA_LANC,
+  acrescentarLinha, limparFaixa, escreverFaixa, googleConfigurado, PASTAS, ABA_LANC,
 } from './_lib/google.js';
 import { classificar, dataBR, saldoInicialDoMes, ultimoMesFechado, prevMes, taxasDoMes, aptoDe, APTOS, TOTAL_APTOS, CENTROS_SAIDA } from './_lib/regras.js';
 import { importarAno, planilhaDoAno, sincronizarExtratos, atualizarAnoSeguinte } from './_lib/planilha.js';
@@ -92,14 +92,13 @@ async function lancar(b) {
   if (apto && !APTOS.includes(apto)) throw erro(400, `Não conheço o apartamento ${apto}.`);
   const mes = data.slice(0, 7);
   const ano = Number(data.slice(0, 4));
-  const nomeMes = MESES[Number(mes.slice(5)) - 1].toLowerCase();
   let descricao = String(b.descricao || '').trim().slice(0, 200);
   let categoria;
   let centro;
   if (tipo === 'Entrada') {
     categoria = apto ? 'Taxa condominial' : (String(b.categoria || '').trim() || 'Crédito avulso');
     if (!apto) descricao ||= 'Crédito avulso';
-    else if (aptoDe(descricao) !== apto) descricao = `Ap${apto} - ${descricao || `taxa de ${nomeMes}`}`;
+    else if (aptoDe(descricao) !== apto) descricao = descricao ? `Ap${apto} - ${descricao}` : `Ap${apto}`;
     centro = null;
   } else {
     if (!descricao) throw erro(400, 'Escreva uma descrição.');
