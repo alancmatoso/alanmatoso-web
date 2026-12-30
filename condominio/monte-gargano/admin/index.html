@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="robots" content="noindex, nofollow">
-  <meta name="theme-color" content="#312e81">
+  <meta name="theme-color" content="#1e1b4b">
   <title>Admin - Monte Gargano</title>
   <link rel="manifest" href="/condominio/monte-gargano/admin/manifest.webmanifest">
   <link rel="icon" type="image/png" sizes="32x32" href="/condominio/monte-gargano/icones/favicon-32.png">
@@ -25,104 +25,176 @@
     input, select, textarea { font-size: 16px; }
     .campo { width: 100%; border: 1px solid #c7d2fe; background: #fff; border-radius: 12px; padding: 10px 12px; outline: none; }
     .campo:focus { box-shadow: 0 0 0 3px rgba(99,102,241,.2); }
-    .pt-safe { padding-top: env(safe-area-inset-top); }
+    .topo { background: linear-gradient(150deg, #1e1b4b 0%, #3730a3 60%, #4f46e5 100%); color: #fff; padding-top: env(safe-area-inset-top); }
+    .mes { appearance: none; background: rgba(255,255,255,.14) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='white' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E") no-repeat right 12px center; border: 1px solid rgba(255,255,255,.3); border-radius: 12px; padding: 9px 34px 9px 14px; font-weight: 600; color: #fff; }
+    .mes option { color: #1e1b4b; }
+    .botao { background: #4338ca; color: #fff; font-weight: 600; border-radius: 12px; padding-top: .75rem; padding-bottom: .75rem; }
+    .botao:hover { background: #3730a3; } .botao:disabled { opacity: .6; }
+    .arquivo { font-size: 14px; max-width: 100%; }
+    .arquivo::file-selector-button { border: 1px solid #c7d2fe; background: #eef2ff; color: #4338ca; font-weight: 600; border-radius: 10px; padding: 8px 12px; margin-right: 10px; }
+    /* No desktop o menu lateral já traz a marca: o topo fica claro. */
+    @media (min-width: 1024px) {
+      .topo-tela { background: none; color: inherit; }
+      .topo-tela .mes { background-color: #4338ca; }
+    }
+    .ajuda-instalar { width: min(24rem, calc(100vw - 2rem)); border-radius: 20px; padding: 1.5rem; color: #1e1b4b; margin: auto; }
+    .ajuda-instalar::backdrop { background: rgba(15,12,60,.55); }
+    .ajuda-instalar h2 { font-size: 1.125rem; font-weight: 700; }
+    .ajuda-instalar ol { list-style: decimal; padding-left: 1.25rem; margin: 1rem 0; display: grid; gap: .75rem; }
+    .ajuda-instalar p { font-size: .8125rem; color: #475569; }
+    .ajuda-instalar button { width: 100%; margin-top: 1.25rem; padding: .75rem; border-radius: 12px; background: #4338ca; color: #fff; font-weight: 600; }
+    :focus-visible { outline: 3px solid #a5b4fc; outline-offset: 2px; }
     .pb-safe { padding-bottom: max(env(safe-area-inset-bottom), .5rem); }
   </style>
 </head>
 <body class="font-sans min-h-screen" x-data="admin()" x-init="iniciar()">
-<div x-cloak class="max-w-md mx-auto pt-safe pb-28">
+<div x-cloak>
 
   <template x-if="tela === 'login'">
-    <form class="px-6 pt-20 flex flex-col gap-4" @submit.prevent="entrar()">
-      <img src="/condominio/monte-gargano/icones/admin-icone-192.png" alt="" class="w-16 h-16 rounded-2xl">
-      <div><p class="text-sm text-slate-500">Monte Gargano Residence</p><h1 class="text-2xl font-bold">Admin</h1></div>
-      <label class="flex flex-col gap-1 text-sm font-medium">Senha do síndico
-        <input type="password" x-model="senha" autocomplete="current-password" required class="campo py-3">
-      </label>
-      <label class="flex items-center gap-2 text-sm"><input type="checkbox" x-model="lembrar" class="w-5 h-5 accent-indigo-600"> Manter conectado</label>
-      <p class="text-sm text-red-600" x-show="erro" x-text="erro"></p>
-      <button class="bg-indigo-700 text-white font-semibold rounded-xl py-3 disabled:opacity-60" :disabled="ocupado">Entrar</button>
+    <form class="flex flex-col gap-4 lg:gap-0 lg:grid lg:grid-cols-2 lg:min-h-screen" @submit.prevent="entrar()">
+      <div class="topo rounded-b-3xl lg:rounded-none lg:flex lg:items-center lg:justify-center"><div class="px-6 pt-14 pb-10 flex flex-col items-center text-center gap-4">
+        <img src="/condominio/monte-gargano/icones/admin-icone-192.png" alt="" class="w-16 h-16 lg:w-24 lg:h-24 rounded-2xl ring-1 ring-white/30">
+        <h1><span class="block text-4xl lg:text-6xl font-bold tracking-tight">Monte Gargano</span><span class="block text-sm lg:text-lg tracking-[.4em] uppercase text-amber-300 mt-1 lg:mt-3 pl-[.4em]">Residence</span></h1>
+        <p class="text-sm lg:text-base text-indigo-100">Área do síndico</p>
+      </div></div>
+      <div class="w-full max-w-md lg:max-w-sm mx-auto px-6 lg:px-0 pt-4 pb-10 flex flex-col gap-4 lg:justify-center">
+        <label class="flex flex-col gap-1 text-sm font-medium">Senha do síndico
+          <input type="password" x-model="senha" autocomplete="current-password" required class="campo py-3">
+        </label>
+        <label class="flex items-center gap-2 text-sm"><input type="checkbox" x-model="lembrar" class="w-5 h-5 accent-indigo-600"> Manter conectado</label>
+        <p class="text-sm text-red-600" x-show="erro" x-text="erro"></p>
+        <button class="botao" :disabled="ocupado">Entrar</button>
+        <button type="button" x-show="!instalado" @click="instalar()" class="border border-indigo-200 text-indigo-700 font-semibold rounded-xl py-3">Instalar o app</button>
+      </div>
     </form>
   </template>
 
+  <!-- Menu lateral (desktop) -->
+  <aside x-show="tela !== 'login' && s" class="topo hidden lg:flex fixed inset-y-0 left-0 w-64 flex-col gap-8 p-5 z-10">
+    <div class="flex items-center gap-3 pt-3">
+      <img src="/condominio/monte-gargano/icones/admin-icone-192.png" alt="" class="w-12 h-12 rounded-xl ring-1 ring-white/30">
+      <div><span class="block text-lg font-bold leading-tight">Monte Gargano</span><span class="block text-[10px] tracking-[.35em] uppercase text-amber-300 mt-1">Residence</span></div>
+    </div>
+    <nav class="flex flex-col gap-1" aria-label="Menu">
+      <template x-for="i in menu" :key="i.k">
+        <button @click="i.k === 'enviar' ? novo('Saída') : ir(i.k)" :aria-current="tela === i.k ? 'page' : null" :class="tela === i.k ? 'bg-white/20 font-semibold' : 'text-indigo-100 hover:bg-white/10'" class="flex items-center gap-3 rounded-xl px-3 py-3 text-sm text-left">
+          <svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path :d="i.d"/></svg><span x-text="i.n"></span>
+        </button>
+      </template>
+    </nav>
+    <div class="mt-auto flex flex-col gap-1 text-sm text-indigo-100">
+      <a href="/condominio/monte-gargano/" class="rounded-xl px-3 py-2.5 hover:bg-white/10">Ver como condômino</a>
+      <button x-show="!instalado" @click="instalar()" class="rounded-xl px-3 py-2.5 text-left hover:bg-white/10">Instalar o app</button>
+      <button @click="sair()" class="rounded-xl px-3 py-2.5 text-left hover:bg-white/10">Sair</button>
+    </div>
+  </aside>
+
   <template x-if="tela !== 'login' && s">
-    <div class="px-4 py-5 flex flex-col gap-4">
-      <div class="flex justify-between items-center gap-3">
-        <div><p class="text-sm text-slate-500">Admin · Monte Gargano</p><h1 class="text-2xl font-bold" x-text="{inicio:'Início', enviar:'Enviar comprovante', extrato:'Extrato', mais:'Mais'}[tela]"></h1></div>
-        <select class="campo !w-auto text-sm" x-model="mes" @change="carregar()">
-          <template x-for="m in [...s.meses].reverse()" :key="m.mes"><option :value="m.mes" x-text="mesTitulo(m.mes) + (m.fechado ? ' ✓' : '')" :selected="m.mes === mes"></option></template>
-        </select>
-      </div>
-      <div x-show="!s.google" class="bg-amber-50 text-amber-800 text-sm rounded-xl p-3">Google Drive ainda não conectado: envios e importação ficam bloqueados. Veja LEIAME-condominio.md.</div>
-      <div x-show="msg" x-text="msg" class="bg-indigo-50 text-indigo-800 text-sm rounded-xl p-3"></div>
+    <div class="pb-28 lg:pb-10 lg:pl-64">
+      <header class="topo topo-tela rounded-b-3xl lg:rounded-none">
+        <div class="max-w-md md:max-w-3xl lg:max-w-6xl mx-auto px-5 lg:px-8 pt-6 lg:pt-10 pb-20 lg:pb-6 flex flex-col gap-5">
+          <div class="flex items-center gap-4 lg:hidden">
+            <img src="/condominio/monte-gargano/icones/admin-icone-192.png" alt="" class="w-12 h-12 rounded-2xl ring-1 ring-white/30">
+            <div class="flex-1"><span class="block text-2xl font-bold tracking-tight leading-none">Monte Gargano</span><span class="block text-[11px] tracking-[.4em] uppercase text-amber-300 mt-1.5">Residence</span></div>
+            <span class="text-xs font-semibold border border-white/30 rounded-full px-3 py-1">Síndico</span>
+          </div>
+          <div class="flex justify-between items-center gap-3">
+            <h1 class="text-xl lg:text-3xl font-bold" x-text="tela === 'enviar' ? (f.tipo === 'Entrada' ? 'Registrar recebimento' : 'Enviar comprovante') : {inicio:'Início', extrato:'Extrato', mais:'Mais opções'}[tela]"></h1>
+            <select class="mes" aria-label="Mês" x-model="mes" @change="carregar()">
+              <template x-for="m in [...s.meses].reverse()" :key="m.mes"><option :value="m.mes" x-text="mesTitulo(m.mes) + (m.fechado ? ' ✓' : '')" :selected="m.mes === mes"></option></template>
+            </select>
+          </div>
+        </div>
+      </header>
+
+      <div class="max-w-md md:max-w-3xl lg:max-w-6xl mx-auto px-4 lg:px-8 -mt-14 lg:mt-6 flex flex-col gap-4">
+      <div x-show="!s.google" class="bg-amber-50 text-amber-800 text-sm rounded-xl p-3 shadow">Google Drive ainda não conectado: envios e importação ficam bloqueados. Veja LEIAME-condominio.md.</div>
+      <div x-show="msg" x-text="msg" role="status" class="bg-indigo-50 text-indigo-800 text-sm font-medium rounded-xl p-3 shadow"></div>
 
       <!-- INÍCIO -->
       <div x-show="tela === 'inicio'" class="flex flex-col gap-4">
-        <div class="card p-5 flex flex-col gap-3 text-sm">
-          <h2 class="font-semibold text-base" x-text="mesTitulo(s.mes)"></h2>
-          <div class="flex justify-between"><span>Recebimentos</span><span class="font-semibold" x-text="s.recebimentos.pagos + ' de ' + s.totalAptos"></span></div>
-          <div class="flex justify-between"><span>Pagamentos com comprovante</span><span class="font-semibold" x-text="s.pagamentos.comComprovante + ' de ' + s.pagamentos.total"></span></div>
-          <div class="flex justify-between"><span>Extrato do mês</span><span class="font-semibold" :class="s.extrato.enviado ? '' : 'text-orange-700'" x-text="s.extrato.enviado ? 'Enviado' : 'Pendente'"></span></div>
-          <div class="flex justify-between"><span>Saldo bate com o banco</span><span class="font-semibold" :class="s.extrato.bate === false ? 'text-red-600' : ''" x-text="s.extrato.bate == null ? '—' : (s.extrato.bate ? 'Sim' : 'Não')"></span></div>
-          <div class="flex justify-between"><span>Comprovantes do mês</span><span class="font-semibold" x-text="s.fechado ? 'Fechados' : 'Abertos'"></span></div>
-          <div class="flex justify-between border-t border-indigo-50 pt-3"><span>Último mês fechado</span><span class="font-semibold text-indigo-700" x-text="mesTitulo(s.ultimoFechado)"></span></div>
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 lg:gap-4">
+          <div class="card p-4 lg:p-5 flex flex-col gap-2"><span class="text-xs lg:text-sm text-slate-500">Recebimentos</span><span class="text-2xl font-bold num" x-text="s.recebimentos.pagos + ' de ' + s.totalAptos"></span>
+            <div class="h-1.5 bg-indigo-100 rounded mt-auto"><div class="h-1.5 bg-indigo-600 rounded" :style="`width:${Math.min(100, s.recebimentos.pagos / s.totalAptos * 100)}%`"></div></div></div>
+          <div class="card p-4 lg:p-5 flex flex-col gap-2"><span class="text-xs lg:text-sm text-slate-500">Comprovantes</span><span class="text-2xl font-bold num" x-text="s.pagamentos.comComprovante + ' de ' + s.pagamentos.total"></span>
+            <div class="h-1.5 bg-indigo-100 rounded mt-auto"><div class="h-1.5 bg-indigo-600 rounded" :style="`width:${s.pagamentos.total ? s.pagamentos.comComprovante / s.pagamentos.total * 100 : 0}%`"></div></div></div>
+          <div class="card p-4 lg:p-5 flex flex-col gap-1"><span class="text-xs lg:text-sm text-slate-500">Extrato</span><span class="text-lg lg:text-2xl font-bold" :class="s.extrato.enviado ? '' : 'text-orange-700'" x-text="s.extrato.enviado ? 'Enviado' : 'Pendente'"></span>
+            <a x-show="s.extrato.link" :href="s.extrato.link" target="_blank" rel="noopener" class="text-xs text-indigo-700 underline">Ver extrato</a></div>
+          <div class="card p-4 lg:p-5 flex flex-col gap-1"><span class="text-xs lg:text-sm text-slate-500">Bate com o banco</span><span class="text-lg lg:text-2xl font-bold" :class="s.extrato.bate === false ? 'text-red-600' : ''" x-text="s.extrato.bate == null ? '—' : (s.extrato.bate ? 'Sim' : 'Não')"></span>
+            <span class="text-xs text-slate-500" x-text="s.extrato.bate == null ? 'Informe o saldo final' : 'Saldo ' + brl(s.extrato.saldoFinal)"></span></div>
         </div>
-        <div class="grid grid-cols-2 gap-3">
-          <button @click="novo('Saída')" class="card p-4 text-left flex flex-col gap-1"><span class="font-semibold">Enviar comprovante</span><span class="text-xs text-slate-500">Nota, Pix ou recibo</span></button>
-          <button @click="novo('Entrada')" class="card p-4 text-left flex flex-col gap-1"><span class="font-semibold">Registrar recebimento</span><span class="text-xs text-slate-500">Pix de um apartamento</span></button>
-          <button @click="ir('extrato')" class="card p-4 text-left flex flex-col gap-1"><span class="font-semibold">Subir extrato</span><span class="text-xs text-slate-500">Print ou PDF do banco</span></button>
-          <a href="/condominio/monte-gargano/" class="card p-4 flex flex-col gap-1"><span class="font-semibold">Ver como condômino</span><span class="text-xs text-slate-500">Só meses fechados</span></a>
+        <div class="card px-5 py-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 text-sm">
+          <span><span class="font-semibold" x-text="mesTitulo(s.mes)"></span>: <span x-text="s.fechado ? 'fechado, visível para os moradores' : 'aberto, os moradores ainda não veem'"></span></span>
+          <span class="text-slate-500">Último fechado: <span class="font-semibold text-indigo-700" x-text="mesTitulo(s.ultimoFechado)"></span></span>
         </div>
-        <div class="card p-5 flex flex-col gap-2 text-sm">
-          <h2 class="font-semibold text-base">Pendências</h2>
-          <template x-for="p in s.pendencias"><span x-text="p"></span></template>
-          <span x-show="!s.pendencias.length" class="text-slate-500">Nada pendente neste mês.</span>
+        <div class="card p-4 flex items-center gap-3" x-show="convidar && !instalado">
+          <img src="/condominio/monte-gargano/icones/admin-icone-192.png" alt="" class="w-11 h-11 rounded-xl">
+          <p class="flex-1 text-sm"><span class="font-semibold block">Tenha o app no aparelho</span><button @click="dispensarConvite()" class="text-xs text-slate-500 underline py-1">Agora não</button></p>
+          <button @click="instalar()" class="bg-indigo-700 hover:bg-indigo-800 text-white text-sm font-semibold rounded-xl px-4 py-2.5">Instalar</button>
         </div>
-        <div class="card p-5 flex flex-col gap-2 text-sm">
-          <h2 class="font-semibold text-base">Lançamentos do mês</h2>
-          <template x-for="l in s.lancamentos" :key="l.id">
-            <div class="flex justify-between gap-2 py-1 border-b border-indigo-50 last:border-0">
-              <div class="min-w-0"><p class="truncate" x-text="dm(l.data) + ' · ' + l.descricao"></p>
-                <p class="text-xs text-slate-500"><span x-text="l.centro + (l.analitico ? '' : ' · fora das análises')"></span>
-                  <template x-for="(u, i) in l.drive"><a :href="u" target="_blank" rel="noopener" class="text-indigo-700 ml-2" x-text="'arquivo ' + (i + 1)"></a></template>
-                  <span x-show="!l.drive.length && l.tipo === 'Saída'" class="text-orange-700 ml-2">sem comprovante</span></p></div>
-              <div class="text-right shrink-0"><p class="font-semibold num" :class="l.valor < 0 ? '' : 'text-indigo-700'" x-text="brl(l.valor)"></p>
-                <button class="text-xs text-slate-500 underline" @click="editar(l)">editar</button></div>
+
+        <div class="flex flex-col lg:grid lg:grid-cols-3 lg:items-start gap-4">
+          <div class="order-2 lg:order-1 lg:col-span-2 card p-5 flex flex-col gap-1 text-sm">
+            <div class="flex justify-between items-baseline pb-2"><h2 class="font-semibold text-base">Lançamentos do mês</h2><span class="text-xs text-slate-500" x-text="s.lancamentos.length"></span></div>
+            <template x-for="l in s.lancamentos" :key="l.id">
+              <div class="flex justify-between items-center gap-3 py-2 border-b border-indigo-50 last:border-0">
+                <div class="min-w-0"><p class="truncate" x-text="dm(l.data) + ' · ' + l.descricao"></p>
+                  <p class="text-xs text-slate-500"><span x-text="l.centro + (l.analitico ? '' : ' · fora das análises')"></span>
+                    <template x-for="(u, i) in l.drive"><a :href="u" target="_blank" rel="noopener" class="text-indigo-700 underline ml-2" x-text="'arquivo ' + (i + 1)"></a></template>
+                    <span x-show="!l.drive.length && l.tipo === 'Saída' && l.analitico" class="text-orange-700 ml-2">sem comprovante</span></p></div>
+                <div class="flex flex-col lg:flex-row items-end lg:items-center lg:gap-4 shrink-0"><span class="font-semibold num" :class="l.valor < 0 ? '' : 'text-indigo-700'" x-text="brl(l.valor)"></span>
+                  <button class="text-xs text-slate-500 underline py-1 lg:p-2" @click="editar(l)" :aria-label="'Editar ' + l.descricao">editar</button></div>
+              </div>
+            </template>
+            <span x-show="!s.lancamentos.length" class="text-slate-500">Nenhum lançamento.</span>
+          </div>
+          <div class="order-1 lg:order-2 flex flex-col gap-4">
+            <div class="grid grid-cols-2 gap-3">
+              <template x-for="a in atalhos" :key="a.n">
+                <button @click="a.ir()" class="card hover:bg-indigo-50 p-4 text-left flex flex-col gap-1">
+                  <svg viewBox="0 0 24 24" class="w-6 h-6 text-indigo-700 mb-1" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path :d="a.d"/></svg>
+                  <span class="font-semibold text-sm" x-text="a.n"></span><span class="text-xs text-slate-500" x-text="a.t"></span></button>
+              </template>
             </div>
-          </template>
-          <span x-show="!s.lancamentos.length" class="text-slate-500">Nenhum lançamento.</span>
+            <div class="card p-5 flex flex-col gap-2 text-sm">
+              <h2 class="font-semibold text-base">Pendências</h2>
+              <template x-for="p in s.pendencias"><span class="flex gap-2"><span class="mt-1.5 w-2 h-2 rounded-full bg-orange-500 shrink-0"></span><span x-text="p"></span></span></template>
+              <span x-show="!s.pendencias.length" class="text-slate-500">Nada pendente neste mês.</span>
+            </div>
+          </div>
         </div>
       </div>
 
       <!-- ENVIAR -->
-      <form x-show="tela === 'enviar'" class="flex flex-col gap-4" @submit.prevent="enviar()">
+      <form x-show="tela === 'enviar'" class="card p-4 lg:p-6 w-full lg:max-w-3xl flex flex-col gap-4" @submit.prevent="enviar()">
         <div class="grid grid-cols-2 gap-1 p-1 bg-indigo-100 rounded-xl">
-          <button type="button" @click="f.tipo = 'Saída'" :class="f.tipo === 'Saída' ? 'bg-white shadow' : ''" class="py-2 rounded-lg text-sm font-semibold">Pagamento</button>
-          <button type="button" @click="f.tipo = 'Entrada'" :class="f.tipo === 'Entrada' ? 'bg-white shadow' : ''" class="py-2 rounded-lg text-sm font-semibold">Recebimento</button>
+          <button type="button" @click="f.tipo = 'Saída'" :aria-pressed="f.tipo === 'Saída'" :class="f.tipo === 'Saída' ? 'bg-white shadow' : ''" class="py-2.5 rounded-lg text-sm font-semibold">Pagamento</button>
+          <button type="button" @click="f.tipo = 'Entrada'" :aria-pressed="f.tipo === 'Entrada'" :class="f.tipo === 'Entrada' ? 'bg-white shadow' : ''" class="py-2.5 rounded-lg text-sm font-semibold">Recebimento</button>
         </div>
-        <label class="card p-5 flex flex-col items-center gap-2 border-2 border-dashed border-indigo-200 text-center cursor-pointer">
-          <span class="font-semibold text-indigo-700">Tirar foto ou escolher arquivos</span>
+        <label class="rounded-2xl p-6 lg:p-10 flex flex-col items-center gap-2 border-2 border-dashed border-indigo-200 hover:bg-indigo-50 text-center cursor-pointer focus-within:ring-2 focus-within:ring-indigo-300"
+               @dragover.prevent @drop.prevent="escolher({ target: { files: $event.dataTransfer.files } })">
+          <span class="font-semibold text-indigo-700"><span class="lg:hidden">Tirar foto ou escolher arquivos</span><span class="hidden lg:inline">Escolher arquivos ou arrastar até aqui</span></span>
           <span class="text-xs text-slate-500">Foto, print ou PDF · pode escolher vários</span>
-          <input type="file" accept="image/*,application/pdf" multiple class="hidden" @change="escolher($event)">
+          <input type="file" accept="image/*,application/pdf" multiple class="sr-only" @change="escolher($event)">
         </label>
         <template x-for="(a, i) in f.arquivos" :key="i">
-          <div class="flex justify-between text-sm"><span class="truncate" x-text="a.nome"></span><button type="button" class="text-red-600" @click="f.arquivos.splice(i, 1)">remover</button></div>
+          <div class="flex justify-between gap-3 text-sm"><span class="truncate" x-text="a.nome"></span><button type="button" class="text-red-600" @click="f.arquivos.splice(i, 1)">remover</button></div>
         </template>
         <div class="grid grid-cols-2 gap-3">
           <label class="flex flex-col gap-1 text-sm">Valor (R$)<input class="campo num" inputmode="decimal" x-model="f.valor" placeholder="0,00" required></label>
           <label class="flex flex-col gap-1 text-sm">Data<input class="campo" type="date" x-model="f.data" required></label>
         </div>
         <template x-if="f.tipo === 'Saída'">
-          <div class="flex flex-col gap-3">
+          <div class="grid lg:grid-cols-2 gap-3">
             <label class="flex flex-col gap-1 text-sm">Centro de custo
               <select class="campo" x-model="f.centro"><template x-for="c in [...s.centros, 'Tarifas']"><option :value="c" x-text="c === 'Tarifas' ? 'Tarifa bancária (fora das análises)' : rotuloCentro(c)"></option></template></select>
             </label>
             <label class="flex flex-col gap-1 text-sm">Descrição<input class="campo" x-model="f.descricao" placeholder="Ex.: Produto de limpeza" required></label>
-            <label class="flex items-center gap-2 text-sm"><input type="checkbox" x-model="f.semComprovante" class="w-5 h-5 accent-indigo-600"> Lançar sem comprovante (anexo depois)</label>
+            <label class="flex items-center gap-2 text-sm lg:col-span-2"><input type="checkbox" x-model="f.semComprovante" class="w-5 h-5 accent-indigo-600"> Lançar sem comprovante (anexo depois)</label>
           </div>
         </template>
         <template x-if="f.tipo === 'Entrada'">
-          <div class="flex flex-col gap-3">
+          <div class="grid lg:grid-cols-2 gap-3">
             <label class="flex flex-col gap-1 text-sm">Apartamento (vazio = crédito avulso)
               <input class="campo" inputmode="numeric" x-model="f.apto" list="aptos" placeholder="Ex.: 101">
               <datalist id="aptos"><template x-for="a in s.aptos"><option :value="a"></option></template></datalist>
@@ -131,96 +203,121 @@
           </div>
         </template>
         <p class="text-xs text-slate-500" x-text="'Vai para: Comprovantes / ' + (f.data || '').slice(0,4) + ' / ' + pastaMes(f.data) + ' / ' + (f.tipo === 'Entrada' ? '01_Recebimentos' : '02_Pagamentos') + ' e uma linha na planilha.'"></p>
-        <button class="bg-indigo-700 text-white font-semibold rounded-xl py-3 disabled:opacity-60" :disabled="ocupado || !s.google" x-text="ocupado ? 'Enviando…' : 'Salvar no Drive e na planilha'"></button>
+        <button class="botao" :disabled="ocupado || !s.google" x-text="ocupado ? 'Enviando…' : 'Salvar no Drive e na planilha'"></button>
       </form>
 
       <!-- EXTRATO -->
-      <div x-show="tela === 'extrato'" class="flex flex-col gap-4">
-        <form class="card p-5 flex flex-col gap-3" @submit.prevent="salvarExtrato()">
-          <h2 class="font-semibold" x-text="'Extrato de ' + mesLongo(s.mes)"></h2>
-          <a x-show="s.extrato.link" :href="s.extrato.link" target="_blank" rel="noopener" class="text-sm text-indigo-700">Ver extrato enviado</a>
-          <label class="flex flex-col gap-1 text-sm">Arquivo (print ou PDF)<input type="file" accept="image/*,application/pdf" class="text-sm" @change="ext.arquivo = $event.target.files[0] || null"></label>
-          <div class="grid grid-cols-2 gap-3">
-            <label class="flex flex-col gap-1 text-sm">Saldo inicial<input class="campo num" inputmode="decimal" x-model="ext.saldoInicial" :placeholder="(s.extrato.saldoAnterior/100).toFixed(2).replace('.', ',')"></label>
-            <label class="flex flex-col gap-1 text-sm">Saldo final<input class="campo num" inputmode="decimal" x-model="ext.saldoFinal"></label>
+      <div x-show="tela === 'extrato'" class="flex flex-col lg:grid lg:grid-cols-2 lg:items-start gap-4">
+        <div class="contents lg:flex lg:flex-col lg:gap-4">
+          <form class="card p-5 order-1 flex flex-col gap-3" @submit.prevent="salvarExtrato()">
+            <h2 class="font-semibold" x-text="'Extrato de ' + mesLongo(s.mes)"></h2>
+            <a x-show="s.extrato.link" :href="s.extrato.link" target="_blank" rel="noopener" class="text-sm text-indigo-700 underline">Ver extrato enviado</a>
+            <label class="flex flex-col gap-1 text-sm">Arquivo (print ou PDF)<input type="file" accept="image/*,application/pdf" class="arquivo" @change="ext.arquivo = $event.target.files[0] || null"></label>
+            <div class="grid grid-cols-2 gap-3">
+              <label class="flex flex-col gap-1 text-sm">Saldo inicial<input class="campo num" inputmode="decimal" x-model="ext.saldoInicial" :placeholder="(s.extrato.saldoAnterior/100).toFixed(2).replace('.', ',')"></label>
+              <label class="flex flex-col gap-1 text-sm">Saldo final<input class="campo num" inputmode="decimal" x-model="ext.saldoFinal"></label>
+            </div>
+            <div class="text-sm flex justify-between" x-show="s.extrato.saldoCalculado != null"><span>Saldo pelos lançamentos</span><span class="font-semibold num" x-text="brl(s.extrato.saldoCalculado)"></span></div>
+            <div class="text-sm flex justify-between" x-show="s.extrato.bate != null"><span>Bate com o banco?</span><span class="font-semibold" :class="s.extrato.bate ? 'text-indigo-700' : 'text-red-600'" x-text="s.extrato.bate ? 'Sim' : 'Não, diferença de ' + brl(s.extrato.saldoFinal - s.extrato.saldoCalculado)"></span></div>
+            <button class="botao" :disabled="ocupado">Salvar extrato</button>
+          </form>
+          <div class="order-3 card p-5 flex flex-col gap-2">
+            <label class="flex items-center gap-3 font-semibold">
+              <input type="checkbox" class="w-6 h-6 accent-indigo-600" :checked="s.fechado" @change="fechar($event.target.checked)">
+              <span x-text="'Fechar comprovantes de ' + mesLongo(s.mes)"></span>
+            </label>
+            <p class="text-xs text-slate-500">Mês fechado aparece para os moradores. Dá para desmarcar depois.</p>
           </div>
-          <div class="text-sm flex justify-between" x-show="s.extrato.saldoCalculado != null"><span>Saldo pelos lançamentos</span><span class="font-semibold num" x-text="brl(s.extrato.saldoCalculado)"></span></div>
-          <div class="text-sm flex justify-between" x-show="s.extrato.bate != null"><span>Bate com o banco?</span><span class="font-semibold" :class="s.extrato.bate ? 'text-indigo-700' : 'text-red-600'" x-text="s.extrato.bate ? 'Sim' : 'Não, diferença de ' + brl(s.extrato.saldoFinal - s.extrato.saldoCalculado)"></span></div>
-          <button class="bg-indigo-700 text-white font-semibold rounded-xl py-3 disabled:opacity-60" :disabled="ocupado">Salvar extrato</button>
-        </form>
-        <div class="card p-5 flex flex-col gap-2 text-sm">
+        </div>
+        <div class="card p-5 order-2 flex flex-col gap-2 text-sm">
           <h2 class="font-semibold text-base">Conferir com o extrato</h2>
-          <p class="text-xs text-slate-500">Marque cada linha que aparece no extrato do banco.</p>
+          <p class="text-xs text-slate-500">Marque cada linha que aparece no extrato do banco. É só para o seu controle.</p>
           <template x-for="l in s.lancamentos" :key="l.id">
-            <label class="flex items-center gap-3 py-1">
+            <label class="flex items-center gap-3 py-1.5">
               <input type="checkbox" class="w-5 h-5 accent-indigo-600" :checked="l.conferido" @change="conferir(l, $event.target.checked)">
               <span class="flex-1 truncate" x-text="dm(l.data) + ' · ' + l.descricao"></span>
+              <span x-show="l.tipo === 'Saída' && l.analitico && !l.drive.length" class="text-orange-700 text-xs">sem comp.</span>
               <span class="num font-semibold" x-text="brl(l.valor)"></span>
-              <span x-show="l.tipo === 'Saída' && !l.drive.length" class="text-orange-700 text-xs">sem comp.</span>
             </label>
           </template>
+          <span x-show="!s.lancamentos.length" class="text-slate-500">Nenhum lançamento.</span>
         </div>
-        <label class="card p-5 flex items-center gap-3 font-semibold">
-          <input type="checkbox" class="w-6 h-6 accent-indigo-600" :checked="s.fechado" @change="fechar($event.target.checked)">
-          <span x-text="'Fechar comprovantes de ' + mesLongo(s.mes)"></span>
-        </label>
-        <p class="text-xs text-slate-500 -mt-2 px-1">Mês fechado aparece para os moradores. Dá para desmarcar depois.</p>
       </div>
 
       <!-- MAIS -->
-      <div x-show="tela === 'mais'" class="flex flex-col gap-4">
+      <div x-show="tela === 'mais'" class="grid lg:grid-cols-2 lg:items-start gap-4">
         <div class="card p-5 flex flex-col gap-3 text-sm">
           <h2 class="font-semibold text-base">Importar planilha</h2>
           <p class="text-slate-500">Lê a aba Lançamentos da planilha do ano e atualiza o app. Também liga os extratos que já estão no Drive. Pode repetir: linhas já importadas são atualizadas, não duplicadas.</p>
-          <div class="flex gap-2"><input class="campo" inputmode="numeric" x-model="anoImport"><button class="bg-indigo-700 text-white font-semibold rounded-xl px-4 disabled:opacity-60" :disabled="ocupado || !s.google" @click="importar()">Importar</button></div>
+          <div class="flex gap-2"><input class="campo" inputmode="numeric" aria-label="Ano da planilha" x-model="anoImport"><button class="botao px-4" :disabled="ocupado || !s.google" @click="importar()">Importar</button></div>
           <pre x-show="resImport" class="text-xs bg-indigo-50 rounded-xl p-3 whitespace-pre-wrap" x-text="resImport"></pre>
         </div>
         <div class="card p-5 flex flex-col gap-3 text-sm">
           <h2 class="font-semibold text-base">Saldo inicial do ano</h2>
           <p class="text-slate-500">Usado no saldo em caixa. A importação tenta ler da aba Resumo mensal.</p>
-          <div class="flex gap-2"><input class="campo w-24" inputmode="numeric" x-model="anoImport"><input class="campo num" inputmode="decimal" x-model="saldoAno" placeholder="0,00"><button class="bg-indigo-700 text-white font-semibold rounded-xl px-4" @click="salvarSaldoAno()">Salvar</button></div>
+          <div class="flex gap-2"><input class="campo !w-24" inputmode="numeric" aria-label="Ano" x-model="anoImport"><input class="campo num" inputmode="decimal" aria-label="Saldo inicial" x-model="saldoAno" placeholder="0,00"><button class="botao px-4" @click="salvarSaldoAno()">Salvar</button></div>
         </div>
-        <a class="card p-5 text-sm font-semibold text-indigo-700" href="https://drive.google.com/drive/folders/1uLfNvyVw3OXTUBaqmRSD3ciVSVfi3EQ7" target="_blank" rel="noopener">Abrir pasta no Drive</a>
-        <button class="text-sm text-slate-500 underline" @click="sair()">Sair</button>
+        <a class="card hover:bg-indigo-50 p-5 text-sm font-semibold text-indigo-700" href="https://drive.google.com/drive/folders/1uLfNvyVw3OXTUBaqmRSD3ciVSVfi3EQ7" target="_blank" rel="noopener">Abrir pasta no Drive</a>
+        <button x-show="!instalado" class="card hover:bg-indigo-50 p-5 text-sm font-semibold text-indigo-700 text-left" @click="instalar()">Instalar o app neste aparelho</button>
+        <button class="text-sm text-slate-500 underline py-2 lg:hidden" @click="sair()">Sair</button>
+      </div>
       </div>
 
       <!-- Editar lançamento -->
-      <div x-show="ed" class="fixed inset-0 bg-black/40 z-20 flex items-end" @click.self="ed = null">
+      <div x-show="ed" class="fixed inset-0 bg-black/40 z-20 flex items-end lg:items-center" @click.self="ed = null" @keydown.escape.window="ed = null">
         <template x-if="ed">
-          <div class="bg-white w-full max-w-md mx-auto rounded-t-2xl p-5 flex flex-col gap-3 pb-safe">
-            <h3 class="font-semibold" x-text="ed.descricao"></h3>
+          <div role="dialog" aria-modal="true" aria-label="Editar lançamento" class="bg-white w-full max-w-md mx-auto rounded-t-2xl lg:rounded-2xl p-5 flex flex-col gap-3 pb-safe">
+            <div class="flex justify-between items-start gap-3"><h3 class="font-semibold" x-text="ed.descricao"></h3><button @click="ed = null" class="text-sm text-slate-500 underline shrink-0">Fechar</button></div>
             <label class="flex flex-col gap-1 text-sm">Centro
               <select class="campo" x-model="ed.centro"><template x-for="c in [...s.centros, 'Taxa', 'Tarifas', 'Avulso', 'Estorno']"><option :value="c" x-text="c" :selected="c === ed.centro"></option></template></select></label>
             <label class="flex items-center gap-2 text-sm"><input type="checkbox" x-model="ed.analitico" class="w-5 h-5 accent-indigo-600"> Entra nas análises dos moradores</label>
-            <label class="flex flex-col gap-1 text-sm">Anexar comprovante<input type="file" accept="image/*,application/pdf" multiple class="text-sm" @change="ed.arquivos = [...$event.target.files]"></label>
-            <button class="bg-indigo-700 text-white font-semibold rounded-xl py-3 disabled:opacity-60" :disabled="ocupado" @click="salvarEdicao()">Salvar</button>
-            <button class="text-sm text-red-600" @click="excluir()">Excluir lançamento (limpa a linha da planilha)</button>
+            <label class="flex flex-col gap-1 text-sm">Anexar comprovante<input type="file" accept="image/*,application/pdf" multiple class="arquivo" @change="ed.arquivos = [...$event.target.files]"></label>
+            <button class="botao" :disabled="ocupado" @click="salvarEdicao()">Salvar</button>
+            <button class="text-sm text-red-600 py-2" @click="excluir()">Excluir lançamento (limpa a linha da planilha)</button>
           </div>
         </template>
       </div>
     </div>
   </template>
 
-  <nav x-show="tela !== 'login' && s" class="fixed bottom-0 inset-x-0 bg-white border-t border-indigo-100 pb-safe">
+  <!-- Menu inferior (celular) -->
+  <nav x-show="tela !== 'login' && s" class="lg:hidden fixed bottom-0 inset-x-0 z-10 bg-white border-t border-indigo-100 pb-safe" aria-label="Menu">
     <div class="max-w-md mx-auto grid grid-cols-4 text-xs font-semibold">
-      <template x-for="[k, n] in [['inicio','Início'],['enviar','Enviar'],['extrato','Extrato'],['mais','Mais']]">
-        <button @click="k === 'enviar' ? novo('Saída') : ir(k)" class="py-3" :class="tela === k ? 'text-indigo-700' : 'text-slate-500'" x-text="n"></button>
+      <template x-for="i in menu" :key="i.k">
+        <button @click="i.k === 'enviar' ? novo('Saída') : ir(i.k)" :aria-current="tela === i.k ? 'page' : null" class="pt-2.5 pb-2 flex flex-col items-center gap-1" :class="tela === i.k ? 'text-indigo-700' : 'text-slate-500'">
+          <svg viewBox="0 0 24 24" class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path :d="i.d"/></svg><span x-text="i.n"></span></button>
       </template>
     </div>
   </nav>
 </div>
 
 <script>
+const ICONES = { enviar: 'M12 20V9M7 14l5-5 5 5M4 4h16', extrato: 'M6 3h9l4 4v14H6zM9 12h7M9 16h7M9 8h3' };
 function admin() {
   const hoje = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
   const reais = (v) => Number(String(v).replace(/\./g, '').replace(',', '.'));
   return {
     ...Comum,
     tela: 'carregando', senha: '', lembrar: true, erro: '', ocupado: false, msg: '',
+    menu: [
+      { k: 'inicio', n: 'Início', d: 'M4 11l8-7 8 7v9h-5v-6H9v6H4z' },
+      { k: 'enviar', n: 'Enviar', d: ICONES.enviar },
+      { k: 'extrato', n: 'Extrato', d: ICONES.extrato },
+      { k: 'mais', n: 'Mais', d: 'M5 12h.01M12 12h.01M19 12h.01' },
+    ],
+    get atalhos() {
+      return [
+        { n: 'Enviar comprovante', t: 'Nota, Pix ou recibo', d: ICONES.enviar, ir: () => this.novo('Saída') },
+        { n: 'Registrar recebimento', t: 'Pix de um apartamento', d: 'M12 4v11M7 10l5 5 5-5M4 20h16', ir: () => this.novo('Entrada') },
+        { n: 'Subir extrato', t: 'Print ou PDF do banco', d: ICONES.extrato, ir: () => this.ir('extrato') },
+        { n: 'Ver como condômino', t: 'Só meses fechados', d: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 100 6 3 3 0 000-6z', ir: () => { location.href = '/condominio/monte-gargano/'; } },
+      ];
+    },
     s: null, mes: '', f: {}, ext: {}, ed: null, anoImport: String(new Date().getFullYear()), resImport: '', saldoAno: '',
 
     async iniciar() {
       registrarSW('/condominio/monte-gargano/admin/');
+      window.addEventListener('appinstalled', () => { this.instalado = true; });
       const r = await api('/api/condominio/auth?papel=admin');
       if (!r.logado) { this.tela = 'login'; return; }
       await this.carregar(); this.ir('inicio');
