@@ -111,8 +111,8 @@
               <h2 class="font-semibold" x-text="periodo === 'ano' ? 'Extratos do banco' : 'Extrato do banco'"></h2>
               <template x-if="periodo === 'ano'">
                 <div class="grid grid-cols-3 gap-2">
-                  <template x-for="m in d.meses.filter((x) => x.extrato)" :key="m.mes">
-                    <button @click="abrirExtrato(m.mes)" class="border border-indigo-200 text-indigo-700 rounded-xl py-2.5 text-sm font-semibold" x-text="nomeMes(m.mes)"></button>
+                  <template x-for="m in mesesAno" :key="m.mes">
+                    <button @click="abrirExtrato(m.mes)" :disabled="!m.extrato" :title="m.extrato ? '' : 'Extrato ainda não disponível'" class="border rounded-xl py-2.5 text-sm font-semibold" :class="m.extrato ? 'border-indigo-200 text-indigo-700' : 'border-slate-200 text-slate-500 bg-slate-50 font-normal'" x-text="nomeMes(m.mes)"></button>
                   </template>
                 </div>
               </template>
@@ -261,6 +261,13 @@ function morador() {
       } else { this.tela = 'inicio'; this.$nextTick(() => this.desenhar()); }
       scrollTo(0, 0);
     },
+    /** Janeiro a dezembro do ano; os meses ainda não fechados vêm sem dados. */
+    get mesesAno() {
+      return Array.from({ length: 12 }, (_, i) => {
+        const mes = `${this.d.ano}-${String(i + 1).padStart(2, '0')}`;
+        return this.d.meses.find((m) => m.mes === mes) || { mes, gasto: null, extrato: false };
+      });
+    },
     get mesesPeriodo() { return this.periodo === 'ano' ? this.d.meses : this.d.meses.filter((m) => m.mes === this.periodo); },
     get gastosPeriodo() { return this.periodo === 'ano' ? this.d.gastos : this.d.gastos.filter((g) => g.mes === this.periodo); },
     /** No mês, todos os gastos; no ano, os 8 últimos até pedir todos. */
@@ -290,9 +297,9 @@ function morador() {
       window.__grafico?.destroy();
       window.__grafico = new Chart(Alpine.raw(this.canvasGrafico), {
         type: 'bar',
-        data: { labels: this.d.meses.map((m) => nomeMes(m.mes).slice(0, 3)), datasets: [{ data: this.d.meses.map((m) => m.gasto / 100), backgroundColor: '#4338ca', borderRadius: 6 }] },
+        data: { labels: this.mesesAno.map((m) => nomeMes(m.mes).slice(0, 3)), datasets: [{ data: this.mesesAno.map((m) => (m.gasto == null ? null : m.gasto / 100)), backgroundColor: '#4338ca', borderRadius: 6 }] },
         options: { maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => brl(c.raw * 100) } } },
-          scales: { y: { ticks: { callback: (v) => 'R$ ' + v.toLocaleString('pt-BR') }, grid: { color: '#eef2ff' } }, x: { grid: { display: false } } } },
+          scales: { y: { ticks: { callback: (v) => 'R$ ' + v.toLocaleString('pt-BR') }, grid: { color: '#eef2ff' } }, x: { grid: { display: false }, ticks: { autoSkip: false, maxRotation: 0, font: { size: 10 } } } } },
       });
     },
   };
