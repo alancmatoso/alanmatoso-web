@@ -203,7 +203,7 @@
                 <option value="outro">Outro recebimento (não é taxa)</option>
               </select>
             </label>
-            <label class="flex flex-col gap-1 text-sm">Descrição (opcional)<input class="campo" x-model="f.descricao" :placeholder="f.apto === 'outro' ? 'Crédito avulso' : 'taxa de ' + nomeMes(f.data).toLowerCase()"></label>
+            <label class="flex flex-col gap-1 text-sm">Descrição (opcional)<input class="campo" x-model="f.descricao" :placeholder="f.apto === 'outro' ? 'Crédito avulso' : 'Ex.: segunda parcela'"></label>
           </div>
         </template>
         <p class="text-xs text-slate-500" x-text="'Vai para: Comprovantes / ' + (f.data || '').slice(0,4) + ' / ' + pastaMes(f.data) + ' / ' + (f.tipo === 'Entrada' ? '01_Recebimentos' : '02_Pagamentos') + ' e uma linha na planilha.'"></p>
