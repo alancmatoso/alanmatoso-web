@@ -4,7 +4,7 @@ import {
   pastaComprovantes, pastaFilha, nomesNaPasta, nomeLivre, subirArquivo, apagarArquivo, linkDrive, nomePastaMes,
   acrescentarLinha, limparFaixa, escreverFaixa, googleConfigurado, PASTAS, MESES, ABA_LANC,
 } from './_lib/google.js';
-import { classificar, dataBR, saldoInicialDoMes, ultimoMesFechado, prevMes, taxasDoMes, TOTAL_APTOS, CENTROS_SAIDA } from './_lib/regras.js';
+import { classificar, dataBR, saldoInicialDoMes, ultimoMesFechado, prevMes, taxasDoMes, aptoDe, APTOS, TOTAL_APTOS, CENTROS_SAIDA } from './_lib/regras.js';
 import { importarAno, planilhaDoAno, sincronizarExtratos, atualizarAnoSeguinte } from './_lib/planilha.js';
 
 const MES_RE = /^\d{4}-(0[1-9]|1[0-2])$/;
@@ -23,7 +23,9 @@ function arquivosDe(lista) {
 }
 
 /** "Produto de limpeza (balde)" → "Produto_de_limpeza_balde" */
-const nomeArquivo = (s) => String(s).normalize('NFC').replace(/[\\/:*?"<>|()[\]{}#%&,;'`]+/g, ' ').trim().replace(/\s+/g, '_').slice(0, 80);
+const nomeArquivo = (s) => String(s).normalize('NFC').replace(/[\\/:*?"<>|()[\]{}#%&,;'`]+/g, ' ').trim().replace(/\s+-\s+/g, '-').replace(/\s+/g, '_').slice(0, 80);
+/** DD_MM-Descrição, igual para pagamentos e recebimentos: o mesmo texto da planilha. */
+const nomeComprovante = (iso, descricao) => `${iso.slice(8, 10)}_${iso.slice(5, 7)}-${nomeArquivo(descricao)}`;
 
 /** Do primeiro ao último mês, sem pular os que ainda não têm lançamento. */
 function mesesSeguidos(lista) {
@@ -43,7 +45,6 @@ async function status(req, res) {
     // O extrato pode já estar no Drive sem ter passado pelo app.
     try { if (await sincronizarExtratos(Number(mes.slice(0, 4)))) m = await lerMes(); } catch (e) { console.error('extratos', e); }
   }
-  const aptos = (await sql`select distinct apto from cond_lancamentos where apto is not null order by apto`).map((r) => r.apto);
   const [a, n] = mes.split('-').map(Number);
   const proxMes = n === 12 ? `${a + 1}-01` : `${a}-${String(n + 1).padStart(2, '0')}`;
   const taxas = taxasDoMes(await sql`select mes, tipo, categoria, centro, descricao, valor, apto from cond_lancamentos
@@ -59,8 +60,8 @@ async function status(req, res) {
   const pendencias = [];
   if (saidas.length - comComp) pendencias.push(`${saidas.length - comComp} pagamento(s) sem comprovante`);
   if (taxas.pagas < TOTAL_APTOS) {
-    const faltando = aptos.length === TOTAL_APTOS && taxas.aptos.length === taxas.pagas ? aptos.filter((x) => !taxas.aptos.includes(x)) : [];
-    pendencias.push(`Faltam ${TOTAL_APTOS - taxas.pagas} de ${TOTAL_APTOS} taxas do mês${faltando.length ? `: ${faltando.map((x) => `Ap ${x}`).join(', ')}` : ''}`);
+    const faltando = taxas.aptos.length === taxas.pagas ? APTOS.filter((x) => !taxas.aptos.includes(x)) : [];
+    pendencias.push(`Faltam ${TOTAL_APTOS - taxas.pagas} de ${TOTAL_APTOS} taxas do mês${faltando.length ? `: ${faltando.map((x) => `Ap${x}`).join(', ')}` : ''}`);
   }
   if (!m?.extrato_id) pendencias.push('Extrato do mês não enviado');
   if (bate === false) pendencias.push(`Saldo não bate: diferença de R$ ${((m.saldo_final - saldoCalculado) / 100).toFixed(2).replace('.', ',')}`);
@@ -70,7 +71,7 @@ async function status(req, res) {
   const meses = await sql`select mes, fechado from cond_meses order by mes`;
   const comDados = (await sql`select distinct mes from cond_lancamentos order by mes`).map((r) => r.mes);
   res.json({
-    mes, mesAtual: mesAtual(), google: googleConfigurado(), totalAptos: TOTAL_APTOS, aptos, centros: CENTROS_SAIDA,
+    mes, mesAtual: mesAtual(), google: googleConfigurado(), totalAptos: TOTAL_APTOS, aptos: APTOS, centros: CENTROS_SAIDA,
     recebimentos: { pagos: taxas.pagas, aptos: taxas.aptos },
     pagamentos: { total: saidas.length, comComprovante: comComp },
     extrato: { enviado: !!m?.extrato_id, link: m?.extrato_id ? linkDrive(m.extrato_id) : null, saldoInicial, saldoFinal: m?.saldo_final ?? null, saldoCalculado, bate, saldoAnterior },
@@ -88,6 +89,7 @@ async function lancar(b) {
   const valorAbs = Math.round(Number(b.valor) * 100);
   if (!(valorAbs > 0) || valorAbs > 1e9) throw erro(400, 'Valor inválido.');
   const apto = tipo === 'Entrada' ? (String(b.apto || '').replace(/\D/g, '') || null) : null;
+  if (apto && !APTOS.includes(apto)) throw erro(400, `Não conheço o apartamento ${apto}.`);
   const mes = data.slice(0, 7);
   const ano = Number(data.slice(0, 4));
   const nomeMes = MESES[Number(mes.slice(5)) - 1].toLowerCase();
@@ -96,7 +98,8 @@ async function lancar(b) {
   let centro;
   if (tipo === 'Entrada') {
     categoria = apto ? 'Taxa condominial' : (String(b.categoria || '').trim() || 'Crédito avulso');
-    if (!descricao) descricao = apto ? `Ap ${apto} - taxa de ${nomeMes}` : 'Crédito avulso';
+    if (!apto) descricao ||= 'Crédito avulso';
+    else if (aptoDe(descricao) !== apto) descricao = `Ap${apto} - ${descricao || `taxa de ${nomeMes}`}`;
     centro = null;
   } else {
     if (!descricao) throw erro(400, 'Escreva uma descrição.');
@@ -114,9 +117,7 @@ async function lancar(b) {
   if (arquivos.length) {
     const pasta = await pastaComprovantes(mes, tipo);
     const existentes = await nomesNaPasta(pasta);
-    const base = tipo === 'Entrada'
-      ? (apto ? `Ap${apto}` : `${data.slice(8, 10)}_${data.slice(5, 7)}-${nomeArquivo(descricao)}`)
-      : `${data.slice(8, 10)}_${data.slice(5, 7)}-${nomeArquivo(descricao)}`;
+    const base = nomeComprovante(data, descricao);
     for (const a of arquivos) {
       const f = await subirArquivo(pasta, nomeLivre(base, a.ext, existentes), a.tipo, a.bytes);
       ids.push(f.id);
@@ -147,7 +148,7 @@ async function anexar(b) {
   const pasta = await pastaComprovantes(l.mes, l.tipo);
   const existentes = await nomesNaPasta(pasta);
   const d = l.data instanceof Date ? l.data.toISOString().slice(0, 10) : String(l.data).slice(0, 10);
-  const base = l.tipo === 'Entrada' && l.apto ? `Ap${l.apto}` : `${d.slice(8, 10)}_${d.slice(5, 7)}-${nomeArquivo(l.descricao)}`;
+  const base = nomeComprovante(d, l.descricao);
   const ids = [];
   for (const a of arquivos) ids.push((await subirArquivo(pasta, nomeLivre(base, a.ext, existentes), a.tipo, a.bytes)).id);
   await sql`update cond_lancamentos set drive_ids = drive_ids || ${ids} where id = ${l.id}`;

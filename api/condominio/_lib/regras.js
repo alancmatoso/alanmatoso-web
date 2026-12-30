@@ -1,7 +1,8 @@
 // Regras de negócio do condomínio: classificação, conversão da planilha e números do painel.
 import { sql } from './db.js';
 
-export const TOTAL_APTOS = 8;
+export const APTOS = ['101', '102', '201', '202', '203', '301', '302', '303'];
+export const TOTAL_APTOS = APTOS.length;
 export const DRIVE_PASTA_URL = 'https://drive.google.com/drive/folders/1uLfNvyVw3OXTUBaqmRSD3ciVSVfi3EQ7';
 export const CENTROS_SAIDA = ['Limpeza', 'Manutenção', 'Melhorias', 'Energia', 'Água', 'Outros'];
 

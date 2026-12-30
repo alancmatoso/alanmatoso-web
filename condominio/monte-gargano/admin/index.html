@@ -196,11 +196,14 @@
         </template>
         <template x-if="f.tipo === 'Entrada'">
           <div class="grid lg:grid-cols-2 gap-3">
-            <label class="flex flex-col gap-1 text-sm">Apartamento (vazio = crédito avulso)
-              <input class="campo" inputmode="numeric" x-model="f.apto" list="aptos" placeholder="Ex.: 101">
-              <datalist id="aptos"><template x-for="a in s.aptos"><option :value="a"></option></template></datalist>
+            <label class="flex flex-col gap-1 text-sm">Apartamento
+              <select class="campo" x-model="f.apto" required>
+                <option value="">Escolha</option>
+                <template x-for="a in s.aptos" :key="a"><option :value="a" x-text="'Ap' + a + (jaPagou(a) ? ' (taxa já lançada)' : '')"></option></template>
+                <option value="outro">Outro recebimento (não é taxa)</option>
+              </select>
             </label>
-            <label class="flex flex-col gap-1 text-sm">Descrição (opcional)<input class="campo" x-model="f.descricao" placeholder="Ap 101 - taxa do mês"></label>
+            <label class="flex flex-col gap-1 text-sm">Descrição (opcional)<input class="campo" x-model="f.descricao" :placeholder="f.apto === 'outro' ? 'Crédito avulso' : 'taxa de ' + nomeMes(f.data).toLowerCase()"></label>
           </div>
         </template>
         <p class="text-xs text-slate-500" x-text="'Vai para: Comprovantes / ' + (f.data || '').slice(0,4) + ' / ' + pastaMes(f.data) + ' / ' + (f.tipo === 'Entrada' ? '01_Recebimentos' : '02_Pagamentos') + ' e uma linha na planilha.'"></p>
@@ -342,6 +345,7 @@ function admin() {
     pastaMes(d) { return d ? `${d.slice(5, 7)}_${nomeMes(d.slice(0, 7))}` : ''; },
     /** Hoje, se o mês escolhido é o atual; senão, dia 1 do mês escolhido (o lançamento entra no mês da data). */
     dataPadrao() { return !this.mes || hoje().startsWith(this.mes) ? hoje() : this.mes + '-01'; },
+    jaPagou(a) { return this.f.data?.startsWith(this.s.mes) && this.s.recebimentos.aptos.includes(a); },
     async trocarMes() {
       await this.carregar();
       if (this.tela === 'enviar' && !this.f.data.startsWith(this.mes)) this.f.data = this.dataPadrao();
