@@ -24,41 +24,63 @@
     .card { background: #fff; border-radius: 16px; box-shadow: 0 1px 3px rgba(30,27,75,.08); }
     .num { font-variant-numeric: tabular-nums; }
     input { font-size: 16px; }
-    .pt-safe { padding-top: env(safe-area-inset-top); }
+    .topo { background: linear-gradient(150deg, #1e1b4b 0%, #3730a3 60%, #4f46e5 100%); color: #fff; padding-top: env(safe-area-inset-top); }
+    .ano { appearance: none; background: rgba(255,255,255,.14) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='white' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E") no-repeat right 14px center; border: 1px solid rgba(255,255,255,.3); border-radius: 14px; padding: 8px 38px 8px 16px; font-size: 22px; font-weight: 700; color: #fff; }
+    .ano option { color: #1e1b4b; font-size: 16px; }
+    :focus-visible { outline: 3px solid #a5b4fc; outline-offset: 2px; }
   </style>
 </head>
 <body class="font-sans min-h-screen" x-data="morador()" x-init="iniciar()">
-<div x-cloak class="max-w-md mx-auto pt-safe pb-10">
+<div x-cloak class="max-w-md mx-auto pb-10">
 
   <!-- Login -->
   <template x-if="tela === 'login'">
-    <form class="px-6 pt-20 flex flex-col gap-4" @submit.prevent="entrar()">
-      <img src="/condominio/monte-gargano/icones/icone-192.png" alt="" class="w-16 h-16 rounded-2xl">
-      <div><p class="text-sm text-slate-500">Monte Gargano Residence</p><h1 class="text-2xl font-bold">Prestação de contas</h1></div>
+    <form class="flex flex-col gap-4" @submit.prevent="entrar()">
+      <div class="topo rounded-b-3xl"><div class="px-6 pt-14 pb-10 flex flex-col items-center text-center gap-4">
+        <img src="/condominio/monte-gargano/icones/icone-192.png" alt="" class="w-16 h-16 rounded-2xl ring-1 ring-white/30">
+        <h1><span class="block text-4xl font-bold tracking-tight">Monte Gargano</span><span class="block text-sm tracking-[.4em] uppercase text-amber-300 mt-1 pl-[.4em]">Residence</span></h1>
+        <p class="text-sm text-indigo-100">Prestação de contas aos moradores</p>
+      </div></div>
+      <div class="px-6 pt-4 flex flex-col gap-4">
       <label class="flex flex-col gap-1 text-sm font-medium">Senha dos moradores
         <input type="password" x-model="senha" autocomplete="current-password" required class="border border-indigo-200 rounded-xl px-3 py-3 outline-none focus:ring-2 focus:ring-indigo-300">
       </label>
       <label class="flex items-center gap-2 text-sm"><input type="checkbox" x-model="lembrar" class="w-5 h-5 accent-indigo-600"> Manter conectado</label>
       <p class="text-sm text-red-600" x-show="erro" x-text="erro"></p>
       <button class="bg-indigo-700 text-white font-semibold rounded-xl py-3 disabled:opacity-60" :disabled="carregando">Entrar</button>
+      </div>
     </form>
   </template>
 
   <template x-if="tela !== 'login' && d">
     <div>
-      <div class="bg-indigo-50 text-indigo-700 text-xs px-4 py-2 text-center" x-show="d.fechadoAte">
-        Contas fechadas até <span x-text="mesLongo(d.fechadoAte)"></span>. Os meses seguintes aparecem aqui assim que o síndico concluir a conferência.
-      </div>
-
-      <!-- Painel -->
-      <div x-show="tela === 'painel'" class="px-4 py-5 flex flex-col gap-4">
-        <div class="flex justify-between items-center">
-          <div><p class="text-sm text-slate-500">Monte Gargano Residence</p><h1 class="text-2xl font-bold" x-text="'Painel ' + d.ano"></h1></div>
-          <a :href="d.driveUrl" target="_blank" rel="noopener" class="text-sm font-semibold text-indigo-700 border border-indigo-200 rounded-xl px-3 py-2.5">Abrir no Drive</a>
-        </div>
+      <!-- Início -->
+      <div x-show="tela === 'inicio'" class="flex flex-col gap-4">
+        <header class="topo rounded-b-3xl">
+          <div class="px-5 pt-6 pb-20 flex flex-col gap-6">
+            <div class="flex items-center gap-4">
+              <img src="/condominio/monte-gargano/icones/icone-192.png" alt="" class="w-14 h-14 rounded-2xl ring-1 ring-white/30">
+              <h1><span class="block text-3xl font-bold tracking-tight leading-none">Monte Gargano</span><span class="block text-xs tracking-[.4em] uppercase text-amber-300 mt-2">Residence</span></h1>
+            </div>
+            <div class="flex items-center justify-between gap-3">
+              <div class="flex items-center gap-3">
+                <select class="ano num" aria-label="Ano" :disabled="carregando" @change="mudarAno($event.target.value)">
+                  <template x-for="a in (d.anos.length ? d.anos : [d.ano])" :key="a"><option :value="a" x-text="a" :selected="a === d.ano"></option></template>
+                </select>
+                <span class="text-sm text-indigo-100 leading-tight">Prestação<br>de contas</span>
+              </div>
+              <a :href="d.driveUrl" target="_blank" rel="noopener" class="text-sm font-semibold border border-white/30 rounded-xl px-3 py-2.5">Abrir no Drive</a>
+            </div>
+          </div>
+        </header>
+        <div class="px-4 -mt-16 flex flex-col gap-4">
         <template x-if="!d.meses.length"><p class="card p-5 text-sm text-slate-500">Ainda não há meses fechados para mostrar.</p></template>
         <template x-if="d.meses.length">
           <div class="flex flex-col gap-4">
+            <div class="card p-5 flex justify-between items-end gap-3">
+              <div class="flex flex-col gap-1"><span class="text-sm text-slate-500">Saldo em caixa</span><span class="text-3xl font-bold num" :class="resumo.saldo < 0 ? 'text-red-600' : ''" x-text="brl(resumo.saldo)"></span></div>
+              <span class="text-xs text-slate-500 pb-1" x-text="'em ' + fimDoMes(resumo.ultimo.mes)"></span>
+            </div>
             <div class="flex gap-2 overflow-x-auto pb-1 -mx-4 px-4">
               <button @click="periodo = 'ano'" :class="periodo === 'ano' ? 'bg-indigo-700 text-white' : 'bg-white'" class="px-4 py-2 rounded-full text-sm shrink-0">Ano</button>
               <template x-for="m in [...d.meses].reverse()" :key="m.mes">
@@ -66,8 +88,7 @@
               </template>
             </div>
             <div class="grid grid-cols-2 gap-3">
-              <div class="card p-4 flex flex-col gap-1"><span class="text-xs text-slate-500">Saldo em caixa</span><span class="text-xl font-bold num" x-text="brl(resumo.saldo)"></span><span class="text-xs text-slate-500" x-text="'em ' + fimDoMes(resumo.ultimo.mes)"></span></div>
-              <div class="card p-4 flex flex-col gap-1"><span class="text-xs text-slate-500" x-text="'Taxas em dia (' + nomeMes(resumo.ultimo.mes).slice(0,3).toLowerCase() + ')'"></span><span class="text-xl font-bold num" x-text="resumo.ultimo.taxasPagas + ' de ' + d.totalAptos"></span><span class="text-xs text-slate-500 num" x-text="brl(resumo.ultimo.taxasValor)"></span></div>
+              <div class="card p-4 flex flex-col gap-1 col-span-2"><span class="text-xs text-slate-500" x-text="'Taxas em dia (' + nomeMes(resumo.ultimo.mes).slice(0,3).toLowerCase() + ')'"></span><span class="text-xl font-bold num" x-text="resumo.ultimo.taxasPagas + ' de ' + d.totalAptos"></span><span class="text-xs text-slate-500 num" x-text="brl(resumo.ultimo.taxasValor)"></span></div>
               <div class="card p-4 flex flex-col gap-1"><span class="text-xs text-slate-500" x-text="periodo === 'ano' ? 'Arrecadado no ano' : 'Arrecadado no mês'"></span><span class="text-xl font-bold num" x-text="brl(resumo.arrecadado)"></span><span class="text-xs text-slate-500" x-text="resumo.rotulo"></span></div>
               <div class="card p-4 flex flex-col gap-1"><span class="text-xs text-slate-500" x-text="periodo === 'ano' ? 'Gasto no ano' : 'Gasto no mês'"></span><span class="text-xl font-bold num" x-text="brl(resumo.gasto)"></span><span class="text-xs text-slate-500" x-text="resumo.rotulo"></span></div>
             </div>
@@ -87,6 +108,23 @@
               <p class="text-xs text-slate-500" x-show="resumo.outros" x-text="'Tarifas bancárias e outros ajustes (não entram nos centros): ' + brl(resumo.outros)"></p>
             </div>
             <div class="card p-5 flex flex-col gap-3">
+              <h2 class="font-semibold" x-text="periodo === 'ano' ? 'Extratos do banco' : 'Extrato do banco'"></h2>
+              <template x-if="periodo === 'ano'">
+                <div class="grid grid-cols-3 gap-2">
+                  <template x-for="m in d.meses.filter((x) => x.extrato)" :key="m.mes">
+                    <button @click="abrirExtrato(m.mes)" class="border border-indigo-200 text-indigo-700 rounded-xl py-2.5 text-sm font-semibold" x-text="nomeMes(m.mes)"></button>
+                  </template>
+                </div>
+              </template>
+              <template x-if="periodo !== 'ano' && resumo.ultimo.extrato">
+                <button @click="abrirExtrato(periodo)" class="relative block w-full h-56 overflow-hidden rounded-xl bg-indigo-50">
+                  <img :src="'/api/condominio/dados?extrato=' + periodo" :alt="'Extrato de ' + mesLongo(periodo)" class="w-full" @error="$el.remove()">
+                  <span class="absolute inset-x-0 bottom-0 bg-indigo-950/80 text-white text-sm font-semibold py-2.5">Abrir em tela cheia</span>
+                </button>
+              </template>
+              <p class="text-sm text-slate-500" x-show="!mesesPeriodo.some((m) => m.extrato)">Extrato ainda não disponível.</p>
+            </div>
+            <div class="card p-5 flex flex-col gap-3">
               <h2 class="font-semibold">Últimos gastos</h2>
               <template x-for="g in gastosPeriodo.slice(0, 8)" :key="g.id">
                 <a :href="'#gasto/' + g.id" class="flex justify-between gap-3 text-sm"><span class="truncate" x-text="dm(g.data) + ' · ' + g.descricao"></span><span class="font-semibold num shrink-0" x-text="brl(g.valor)"></span></a>
@@ -94,12 +132,14 @@
             </div>
           </div>
         </template>
+        <p class="text-xs text-slate-500 text-center" x-show="d.fechadoAte">Contas fechadas até <span x-text="mesLongo(d.fechadoAte)"></span>. Os meses seguintes aparecem aqui assim que o síndico concluir a conferência.</p>
         <button @click="sair()" class="text-xs text-slate-500 underline self-center mt-2">Sair</button>
+        </div>
       </div>
 
       <!-- Centro de custo -->
       <div x-show="tela === 'centro'" class="px-4 py-5 flex flex-col gap-4">
-        <a href="#" class="text-sm text-indigo-700">‹ Painel</a>
+        <a href="#" class="text-sm text-indigo-700">‹ Início</a>
         <div><p class="text-sm text-slate-500" x-text="'Centro de custo · ' + d.ano"></p><h1 class="text-2xl font-bold" x-text="rotuloCentro(centroAtual)"></h1></div>
         <div class="grid grid-cols-2 gap-3">
           <div class="card p-4 flex flex-col gap-1"><span class="text-xs text-slate-500">Total</span><span class="text-xl font-bold num" x-text="brl(centroInfo.total)"></span></div>
@@ -127,14 +167,36 @@
             </div>
             <template x-for="c in gasto.comprovantes" :key="c.i">
               <div class="card p-3 flex flex-col gap-3">
-                <img :src="`/api/condominio/dados?img=${gasto.id}&i=${c.i}`" alt="Comprovante" class="w-full rounded-xl bg-indigo-50 min-h-40" loading="lazy"
-                     @error="$el.replaceWith(Object.assign(document.createElement('p'), {className:'text-sm text-slate-500 p-4', textContent:'Pré-visualização indisponível.'}))">
+                <button @click="abrirTela(`/api/condominio/dados?img=${gasto.id}&i=${c.i}`, gasto.descricao)" aria-label="Abrir comprovante em tela cheia" class="block w-full">
+                  <img :src="`/api/condominio/dados?img=${gasto.id}&i=${c.i}`" alt="Comprovante" class="w-full rounded-xl bg-indigo-50 min-h-40" loading="lazy"
+                       @error="$el.replaceWith(Object.assign(document.createElement('p'), {className:'text-sm text-slate-500 p-4', textContent:'Pré-visualização indisponível.'}))">
+                  <span class="block text-xs text-slate-500 pt-2">Toque para ver em tela cheia</span>
+                </button>
                 <a :href="c.drive" target="_blank" rel="noopener" class="text-center text-sm font-semibold text-indigo-700 border border-indigo-200 rounded-xl py-2.5">Ver no Drive</a>
               </div>
             </template>
             <p class="text-sm text-slate-500" x-show="!gasto.comprovantes.length">Comprovante ainda não anexado.</p>
           </div>
         </template>
+      </div>
+    </div>
+  </template>
+
+  <!-- Tela cheia -->
+  <template x-if="cheia">
+    <div class="fixed inset-0 z-30 bg-black text-white flex flex-col" role="dialog" aria-modal="true" :aria-label="cheia.titulo" @keydown.escape.window="history.back()">
+      <div class="flex items-center justify-between gap-3 px-4 pb-3" style="padding-top:max(.75rem, env(safe-area-inset-top))">
+        <span class="truncate text-sm font-semibold" x-text="cheia.titulo"></span>
+        <button x-init="$el.focus()" @click="history.back()" class="shrink-0 rounded-xl bg-white/15 px-4 py-2.5 text-sm font-semibold">Fechar</button>
+      </div>
+      <div class="flex-1 overflow-auto overscroll-contain flex" x-ref="area">
+        <p x-show="cheia.estado !== 'ok'" class="m-auto p-6 text-center text-sm" x-text="cheia.estado === 'erro' ? 'Não foi possível mostrar aqui. Tente abrir o arquivo original.' : 'Carregando…'"></p>
+        <img x-show="cheia.estado === 'ok'" :src="cheia.url + '&g=1'" :alt="cheia.titulo" class="m-auto" :class="cheia.zoom ? 'max-w-none cursor-zoom-out' : 'max-w-full max-h-full object-contain cursor-zoom-in'" :style="cheia.zoom ? 'width:250%' : ''"
+             @load="cheia.estado = 'ok'" @error="cheia.estado = 'erro'" @click="ampliar($event)">
+      </div>
+      <div class="flex items-center justify-between gap-3 px-4 pt-3" style="padding-bottom:max(.75rem, env(safe-area-inset-bottom))">
+        <span class="text-xs text-white/70">Toque na imagem para ampliar</span>
+        <a :href="cheia.url + '&original=1'" target="_blank" rel="noopener" class="text-sm font-semibold underline py-2">Abrir original</a>
       </div>
     </div>
   </template>
@@ -145,15 +207,17 @@ function morador() {
   return {
     ...Comum,
     tela: 'carregando', senha: '', lembrar: true, erro: '', carregando: false,
-    d: null, periodo: 'ano', centroAtual: '', gasto: null, canvasGrafico: null,
+    d: null, periodo: 'ano', centroAtual: '', gasto: null, canvasGrafico: null, cheia: null,
 
     async iniciar() {
       registrarSW('/condominio/monte-gargano/');
+      window.addEventListener('hashchange', () => { if (this.d) this.rota(); });
+      window.addEventListener('popstate', () => { this.cheia = null; });
+      this.$watch('periodo', () => this.$nextTick(() => this.desenhar()));
+      this.$watch('cheia', (c) => { document.body.style.overflow = c ? 'hidden' : ''; });
       const s = await api('/api/condominio/auth?papel=morador');
       if (!s.logado) { this.tela = 'login'; return; }
       await this.carregar();
-      window.addEventListener('hashchange', () => this.rota());
-      this.$watch('periodo', () => this.$nextTick(() => this.desenhar()));
     },
     async entrar() {
       this.erro = ''; this.carregando = true;
@@ -161,13 +225,25 @@ function morador() {
         await api('/api/condominio/auth', { acao: 'entrar', papel: 'morador', senha: this.senha, lembrar: this.lembrar });
         this.senha = '';
         await this.carregar();
-        window.addEventListener('hashchange', () => this.rota());
       } catch (e) { this.erro = e.message; }
       this.carregando = false;
     },
     async sair() { await api('/api/condominio/auth', { acao: 'sair', papel: 'morador' }); location.reload(); },
-    async carregar() {
-      try { this.d = await api('/api/condominio/dados'); }
+    async mudarAno(ano) {
+      this.carregando = true; this.periodo = 'ano';
+      await this.carregar(ano);
+      this.carregando = false;
+    },
+    /** Imagem em tela cheia; o "voltar" do celular fecha. */
+    abrirTela(url, titulo) { this.cheia = { url, titulo, estado: 'carregando', zoom: false }; history.pushState({ cheia: true }, ''); },
+    abrirExtrato(mes) { this.abrirTela('/api/condominio/dados?extrato=' + mes, 'Extrato de ' + mesLongo(mes)); },
+    ampliar(ev) {
+      const r = ev.target.getBoundingClientRect(), x = (ev.clientX - r.left) / r.width, y = (ev.clientY - r.top) / r.height, a = this.$refs.area;
+      this.cheia.zoom = !this.cheia.zoom;
+      this.$nextTick(() => a.scrollTo(x * a.scrollWidth - a.clientWidth / 2, y * a.scrollHeight - a.clientHeight / 2));
+    },
+    async carregar(ano) {
+      try { this.d = await api('/api/condominio/dados' + (ano ? '?ano=' + Number(ano) : '')); }
       catch (e) { if (e.status === 401) { this.tela = 'login'; return; } alert(e.message); return; }
       this.rota();
     },
@@ -177,7 +253,7 @@ function morador() {
       else if (v === 'gasto') {
         this.gasto = null; this.tela = 'gasto';
         try { this.gasto = await api('/api/condominio/dados?gasto=' + Number(arg)); } catch (e) { alert(e.message); location.hash = ''; }
-      } else { this.tela = 'painel'; this.$nextTick(() => this.desenhar()); }
+      } else { this.tela = 'inicio'; this.$nextTick(() => this.desenhar()); }
       scrollTo(0, 0);
     },
     get mesesPeriodo() { return this.periodo === 'ano' ? this.d.meses : this.d.meses.filter((m) => m.mes === this.periodo); },

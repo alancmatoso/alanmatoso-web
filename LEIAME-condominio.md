@@ -75,13 +75,15 @@ O terminal mostra `GOOGLE_REFRESH_TOKEN=...`. Coloque os três valores (`GOOGLE_
 
 ## Como funciona
 
-- **Morador** vê só meses fechados: saldo em caixa, taxas em dia ("X de 8", sem nomes), arrecadado e gasto, gráfico por mês, centros de custo, últimos gastos e o comprovante (miniatura servida pelo app + "Ver no Drive").
+- **Morador** vê só meses fechados: saldo em caixa, taxas em dia ("X de 8", sem nomes), arrecadado e gasto, gráfico por mês, centros de custo, últimos gastos, o comprovante e o extrato do banco (em tela cheia, servidos pelo app). O ano é escolhido no topo; abre no mais recente.
+- **Taxas**: conta um pagamento por pagador (apartamento ou, na falta dele, o nome da planilha). "Taxa condominial (agosto)" conta para agosto, mesmo paga em julho.
+- **Extratos já no Drive**: arquivos em `02 - Extratos Mensais/AAAA` com nome começando pelo mês (`04_Abril.jpg`) são ligados ao app sozinhos.
 - Tarifas bancárias, créditos avulsos e estornos/duplicados **não entram** nas análises, mas **entram no saldo**.
 - Centros: Limpeza (serviço + material), Manutenção, Melhorias (inclui a obra do piso), Energia (Energisa), Água (CAGEPA: individualizada desde jun/2026).
 - **Admin**: cada envio sobe o arquivo para `01 - Comprovantes/AAAA/MM_Mês/01_Recebimentos` ou `02_Pagamentos`
   (pagamento: `DD_MM-Descricao.ext`; recebimento: `ApNNN.ext`, com `_02` se já existir), acrescenta a linha na aba Lançamentos
   (Data, Mês, Tipo, Categoria, Descrição, Valor, `=HYPERLINK(url;"Ver")`) e grava no banco.
 - **Extrato**: arquivo vai para `02 - Extratos Mensais/AAAA/MM_Mês.ext`; com saldo inicial e final o app diz se o saldo bate. Marque cada lançamento que aparece no extrato.
-- **Virada de ano**: o primeiro lançamento de um ano novo cria "Controle Financeiro Monte Gargano &lt;ano&gt;" na pasta de Extratos, copiando a do ano anterior (mesma estrutura e fórmulas), com a aba Lançamentos vazia, os meses do Resumo trocados de ano e o saldo inicial = saldo final do ano anterior. Pastas de ano/mês são criadas quando precisa.
+- **Virada de ano**: o primeiro lançamento de um ano novo cria "Controle Financeiro Monte Gargano &lt;ano&gt;" na pasta de Extratos, copiando a do ano anterior (mesma estrutura e fórmulas), com a aba Lançamentos vazia, o Resumo de janeiro a dezembro e o saldo inicial = saldo final do ano anterior. Lançamentos atrasados do ano velho atualizam esse saldo. Pastas de ano/mês são criadas quando precisa.
 - Sessão: cookie `HttpOnly`, assinado, papel dentro do token (cookie de morador não abre o admin). "Manter conectado" = 180 dias; sem ele, some ao fechar o navegador.
 - Depois de 8 senhas erradas, aquele IP espera 15 minutos.
