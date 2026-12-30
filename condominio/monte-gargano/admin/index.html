@@ -171,7 +171,7 @@
       <div x-show="tela === 'mais'" class="flex flex-col gap-4">
         <div class="card p-5 flex flex-col gap-3 text-sm">
           <h2 class="font-semibold text-base">Importar planilha</h2>
-          <p class="text-slate-500">Lê a aba Lançamentos da planilha do ano e atualiza o app. Pode repetir: linhas já importadas são atualizadas, não duplicadas.</p>
+          <p class="text-slate-500">Lê a aba Lançamentos da planilha do ano e atualiza o app. Também liga os extratos que já estão no Drive. Pode repetir: linhas já importadas são atualizadas, não duplicadas.</p>
           <div class="flex gap-2"><input class="campo" inputmode="numeric" x-model="anoImport"><button class="bg-indigo-700 text-white font-semibold rounded-xl px-4 disabled:opacity-60" :disabled="ocupado || !s.google" @click="importar()">Importar</button></div>
           <pre x-show="resImport" class="text-xs bg-indigo-50 rounded-xl p-3 whitespace-pre-wrap" x-text="resImport"></pre>
         </div>
@@ -298,7 +298,7 @@ function admin() {
       this.ocupado = true; this.resImport = 'Importando…';
       try {
         const r = await api('/api/condominio/admin', { acao: 'importar', ano: Number(this.anoImport) });
-        this.resImport = `${r.importados} lançamentos importados, ${r.ignorados} linhas ignoradas.\nSaldo inicial: ${r.saldoInicial == null ? 'não encontrado (preencha abaixo)' : brl(r.saldoInicial)}\n` + r.meses.map((m) => `${m.mes}: ${m.n}`).join('\n');
+        this.resImport = `${r.importados} lançamentos importados, ${r.ignorados} linhas ignoradas.\nSaldo inicial: ${r.saldoInicial == null ? 'não encontrado (preencha abaixo)' : brl(r.saldoInicial)}\nExtratos encontrados no Drive: ${r.extratos}\n` + r.meses.map((m) => `${m.mes}: ${m.n}`).join('\n');
         await this.carregar();
       } catch (e) { this.resImport = e.message; }
       this.ocupado = false;

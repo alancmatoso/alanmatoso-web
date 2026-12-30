@@ -72,6 +72,19 @@ export async function pastaFilha(pai, nome) {
   return nova.id;
 }
 
+/** Procura um item pelo nome dentro de uma pasta, sem criar nada. Devolve o id ou null. */
+export async function acharNaPasta(pai, nome) {
+  const q = `'${pai}' in parents and name = '${esc(nome)}' and trashed = false`;
+  const j = await g(`${DRIVE}/files?q=${encodeURIComponent(q)}&fields=files(id)&pageSize=5`);
+  return j.files?.[0]?.id || null;
+}
+
+export async function arquivosDaPasta(pasta) {
+  const q = `'${pasta}' in parents and trashed = false`;
+  const j = await g(`${DRIVE}/files?q=${encodeURIComponent(q)}&fields=files(id,name,mimeType,createdTime)&orderBy=createdTime&pageSize=1000`);
+  return j.files || [];
+}
+
 export const nomePastaMes = (mes) => `${mes.slice(5, 7)}_${MESES[Number(mes.slice(5, 7)) - 1]}`;
 
 /** 01 - Comprovantes / AAAA / MM_Mês / 01_Recebimentos | 02_Pagamentos */
@@ -129,6 +142,16 @@ export async function miniatura(id, tamanho = 1200) {
   return null;
 }
 
+const TIPOS_ABRIR = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
+
+/** Arquivo original (foto ou PDF) para abrir inteiro. Devolve null se for grande demais para a Vercel ou de outro tipo. */
+export async function original(id) {
+  const meta = await g(`${DRIVE}/files/${id}?fields=mimeType,size`);
+  if (!TIPOS_ABRIR.includes(meta.mimeType) || Number(meta.size) > 4 * 1024 * 1024) return null;
+  const r = await g(`${DRIVE}/files/${id}?alt=media`, { bruto: true });
+  return r.ok ? { tipo: meta.mimeType, bytes: Buffer.from(await r.arrayBuffer()) } : null;
+}
+
 // ---------------- Planilha ----------------
 const SHEETS = 'https://sheets.googleapis.com/v4/spreadsheets';
 const faixa = (aba, r) => encodeURIComponent(`'${aba}'!${r}`);
@@ -153,6 +176,16 @@ export async function escreverFaixa(sheetId, aba, r, valores) {
 
 export async function limparFaixa(sheetId, aba, r) {
   return g(`${SHEETS}/${sheetId}/values/${faixa(aba, r)}:clear`, { metodo: 'POST', corpo: {} });
+}
+
+/** Copia a formatação da primeira linha de um bloco para as linhas seguintes. linha começa em 1. */
+export async function repetirFormato(sheetId, aba, linha, quantas, colunas) {
+  const j = await g(`${SHEETS}/${sheetId}?fields=sheets.properties(sheetId,title)`);
+  const gid = j.sheets.find((s) => s.properties.title === aba).properties.sheetId;
+  const bloco = (n) => ({ sheetId: gid, startRowIndex: linha - 1, endRowIndex: linha - 1 + n, startColumnIndex: 0, endColumnIndex: colunas });
+  await g(`${SHEETS}/${sheetId}:batchUpdate`, {
+    metodo: 'POST', corpo: { requests: [{ copyPaste: { source: bloco(1), destination: bloco(quantas), pasteType: 'PASTE_FORMAT' } }] },
+  });
 }
 
 /** Cria a planilha de um ano novo copiando a do ano anterior (mesma estrutura e formatação). */

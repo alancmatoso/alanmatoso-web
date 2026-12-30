@@ -1,7 +1,7 @@
 // Dados dos moradores (somente leitura). Só meses FECHADOS pelo síndico aparecem.
 import { rota, sql, erro } from './_lib/http.js';
-import { saldoAte, saldoInicialAno, TOTAL_APTOS, DRIVE_PASTA_URL } from './_lib/regras.js';
-import { miniatura, linkDrive } from './_lib/google.js';
+import { saldoAte, saldoInicialAno, taxasDoMes, TOTAL_APTOS, DRIVE_PASTA_URL } from './_lib/regras.js';
+import { miniatura, original, linkDrive } from './_lib/google.js';
 
 async function mesesFechados() {
   return (await sql`select mes from cond_meses where fechado order by mes`).map((r) => r.mes);
@@ -9,8 +9,9 @@ async function mesesFechados() {
 
 async function painel(req, res) {
   const fechados = await mesesFechados();
-  const anos = [...new Set(fechados.map((m) => Number(m.slice(0, 4))))];
-  const ano = Number(req.query.ano) || anos[anos.length - 1] || new Date().getFullYear();
+  const anos = [...new Set(fechados.map((m) => Number(m.slice(0, 4))))].reverse(); // mais recente primeiro
+  const pedido = Number(req.query.ano);
+  const ano = anos.includes(pedido) ? pedido : anos[0] || new Date().getFullYear();
   const doAno = fechados.filter((m) => m.startsWith(`${ano}-`));
   const base = { ano, anos, fechadoAte: fechados[fechados.length - 1] || null, driveUrl: DRIVE_PASTA_URL, totalAptos: TOTAL_APTOS };
   if (!doAno.length) return res.json({ ...base, meses: [], gastos: [] });
@@ -19,17 +20,24 @@ async function painel(req, res) {
       cardinality(drive_ids) > 0 as comprovante
     from cond_lancamentos where mes = any(${doAno}) order by data desc, id desc`;
 
+  // Uma taxa pode ter sido paga no mês vizinho, até na virada do ano.
+  const taxas = await sql`select mes, tipo, categoria, centro, descricao, valor, apto from cond_lancamentos
+    where centro = 'Taxa' and mes >= ${`${ano - 1}-12`} and mes <= ${`${ano + 1}-01`}`;
+  const comExtrato = new Set((await sql`select mes from cond_meses where fechado and extrato_id is not null and mes = any(${doAno})`).map((r) => r.mes));
+
   const meses = [];
   for (const mes of doAno) {
     const ls = linhas.filter((l) => l.mes === mes);
     const ana = ls.filter((l) => l.analitico);
+    const tx = taxasDoMes(taxas, mes);
     meses.push({
       mes,
       arrecadado: ana.filter((l) => l.tipo === 'Entrada').reduce((s, l) => s + l.valor, 0),
       gasto: -ana.filter((l) => l.tipo === 'Saída').reduce((s, l) => s + l.valor, 0),
       outros: ls.filter((l) => !l.analitico).reduce((s, l) => s + l.valor, 0), // tarifas, avulsos, estornos (líquido)
-      taxasPagas: new Set(ls.filter((l) => l.centro === 'Taxa' && l.apto).map((l) => l.apto)).size,
-      taxasValor: ls.filter((l) => l.centro === 'Taxa').reduce((s, l) => s + l.valor, 0),
+      taxasPagas: tx.pagas,
+      taxasValor: tx.valor,
+      extrato: comExtrato.has(mes),
       saldoFinal: await saldoAte(mes),
     });
   }
@@ -61,8 +69,22 @@ async function imagem(req, res) {
         where l.id = ${id} and l.tipo = 'Saída' and l.analitico`;
   const driveId = l?.drive_ids?.[i];
   if (!driveId) throw erro(404, 'Comprovante não encontrado.');
-  const img = await miniatura(driveId);
-  if (!img) throw erro(404, 'Sem pré-visualização. Use "Ver no Drive".');
+  return mandarArquivo(req, res, driveId);
+}
+
+/** Extrato do banco de um mês fechado. */
+async function extrato(req, res) {
+  const mes = String(req.query.extrato);
+  const [m] = await sql`select extrato_id, fechado from cond_meses where mes = ${mes}`;
+  if (!m?.extrato_id || !(m.fechado || req.admin)) throw erro(404, 'Extrato não encontrado.');
+  return mandarArquivo(req, res, m.extrato_id);
+}
+
+/** Miniatura (padrão), imagem grande (?g=1) ou o arquivo original (?original=1). */
+async function mandarArquivo(req, res, driveId) {
+  const img = req.query.original ? await original(driveId) : await miniatura(driveId, req.query.g ? 2400 : 1200);
+  if (!img) throw erro(404, 'Não foi possível abrir por aqui. Use "Ver no Drive".');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Content-Type', img.tipo);
   res.setHeader('Cache-Control', 'private, max-age=86400');
   res.status(200).send(img.bytes);
@@ -70,6 +92,7 @@ async function imagem(req, res) {
 
 export default rota({
   GET: async (req, res) => {
+    if (req.query.extrato) return extrato(req, res);
     if (req.query.img) return imagem(req, res);
     if (req.query.gasto) return gasto(req, res);
     return painel(req, res);
